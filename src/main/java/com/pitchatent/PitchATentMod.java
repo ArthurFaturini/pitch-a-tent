@@ -1,6 +1,8 @@
 package com.pitchatent;
 
 import com.mojang.logging.LogUtils;
+import com.pitchatent.registry.ModBlockEntities;
+import com.pitchatent.registry.ModBlocks;
 import com.pitchatent.registry.ModCreativeTabs;
 import com.pitchatent.registry.ModItems;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -17,6 +19,8 @@ public class PitchATentMod {
     public PitchATentMod(FMLJavaModLoadingContext context) {
         IEventBus modEventBus = context.getModEventBus();
 
+        ModBlocks.BLOCKS.register(modEventBus);
+        ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
 
