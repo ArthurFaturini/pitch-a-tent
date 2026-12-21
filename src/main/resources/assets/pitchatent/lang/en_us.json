@@ -6,8 +6,28 @@
   "item.pitchatent.tent_pole": "Tent Pole",
   "item.pitchatent.canvas_tarp": "Canvas Tarp",
 
+  "block.pitchatent.tent_core": "Tent Frame Core",
+  "block.pitchatent.tent_stake": "Tent Stake",
+  "block.pitchatent.tent_pole": "Tent Pole",
+
   "tooltip.pitchatent.camping_hammer": "Drives tent stakes and poles into the ground. Shift + Right-Click a tent to pack it up.",
   "tooltip.pitchatent.tent_stake": "Right-Click flat ground to start an A-Frame tent (4 required).",
   "tooltip.pitchatent.tent_pole": "Forms the front and rear ridge supports of the tent (2 required).",
-  "tooltip.pitchatent.canvas_tarp": "Drapes over a roped A-Frame tent and fastens to the 4 corner stakes."
+  "tooltip.pitchatent.canvas_tarp": "Drapes over a roped A-Frame tent and fastens to the 4 corner stakes.",
+
+  "message.pitchatent.invalid_terrain_uneven": "Terrain must be flat and solid across the 5x4 tent footprint.",
+  "message.pitchatent.invalid_terrain_obstructed": "Not enough clear space to pitch the tent here (5x4x3).",
+  "message.pitchatent.blueprint_started": "Stake 1/4 placed! Place the remaining stakes on the markers and hammer them in.",
+  "message.pitchatent.stake_placed": "Stake %s/%s placed. Use the Camping Hammer to drive it into the ground.",
+  "message.pitchatent.stake_hammered": "Stake hammered (%s/%s).",
+  "message.pitchatent.need_stake": "Hold a Tent Stake to place it on this marker.",
+  "message.pitchatent.need_hammer_stake": "Use the Camping Hammer to drive this stake into the ground.",
+  "message.pitchatent.stakes_complete_place_poles": "All 4 stakes secured! Place the 2 Tent Poles on the center markers.",
+  "message.pitchatent.pole_placed": "Tent Pole %s/%s placed. Use the Camping Hammer to secure it.",
+  "message.pitchatent.pole_hammered": "Tent Pole hammered (%s/%s).",
+  "message.pitchatent.pole_obstructed": "Clear the space above this pole marker before placing the pole.",
+  "message.pitchatent.need_pole": "Hold a Tent Pole to place it on this marker.",
+  "message.pitchatent.need_hammer_pole": "Use the Camping Hammer to drive this pole into the ground.",
+  "message.pitchatent.frame_ready_for_ropes": "Tent frame secured! Ready for ropes and canvas.",
+  "message.pitchatent.tent_disassembled": "Tent packed up (%s stakes, %s poles)."
 }

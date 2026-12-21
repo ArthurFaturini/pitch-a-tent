@@ -1,0 +1,28 @@
+{
+  "multipart": [
+    {
+      "when": { "stage": "empty" },
+      "apply": { "model": "pitchatent:block/empty" }
+    },
+    {
+      "when": { "stage": "marker" },
+      "apply": { "model": "pitchatent:block/pole_marker" }
+    },
+    {
+      "when": { "slot": "back_base", "stage": "loose" },
+      "apply": { "model": "pitchatent:block/pole_base_loose" }
+    },
+    {
+      "when": { "slot": "back_base", "stage": "hammered" },
+      "apply": { "model": "pitchatent:block/pole_base_hammered" }
+    },
+    {
+      "when": { "slot": "front_top|back_top", "stage": "loose" },
+      "apply": { "model": "pitchatent:block/pole_top_loose" }
+    },
+    {
+      "when": { "slot": "front_top|back_top", "stage": "hammered" },
+      "apply": { "model": "pitchatent:block/pole_top_hammered" }
+    }
+  ]
+}

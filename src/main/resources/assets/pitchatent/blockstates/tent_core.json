@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    {
+      "when": { "pole_stage": "empty" },
+      "apply": { "model": "pitchatent:block/empty" }
+    },
+    {
+      "when": { "pole_stage": "marker" },
+      "apply": { "model": "pitchatent:block/pole_marker" }
+    },
+    {
+      "when": { "pole_stage": "loose" },
+      "apply": { "model": "pitchatent:block/pole_base_loose" }
+    },
+    {
+      "when": { "pole_stage": "hammered" },
+      "apply": { "model": "pitchatent:block/pole_base_hammered" }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "textures": {
+    "wood": "pitchatent:block/pole_wood",
+    "particle": "pitchatent:block/pole_wood"
+  },
+  "elements": [
+    {
+      "from": [6.5, 0, 6.5],
+      "to": [9.5, 16, 9.5],
+      "faces": {
+        "north": { "texture": "#wood" },
+        "east": { "texture": "#wood" },
+        "south": { "texture": "#wood" },
+        "west": { "texture": "#wood" },
+        "up": { "texture": "#wood" },
+        "down": { "texture": "#wood" }
+      }
+    }
+  ]
+}

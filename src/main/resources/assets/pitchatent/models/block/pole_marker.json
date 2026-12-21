@@ -1,0 +1,23 @@
+{
+  "render_type": "translucent",
+  "ambientocclusion": false,
+  "textures": {
+    "all": "pitchatent:block/marker_ghost",
+    "particle": "pitchatent:block/marker_ghost"
+  },
+  "elements": [
+    {
+      "from": [6, 0, 6],
+      "to": [10, 16, 10],
+      "shade": false,
+      "faces": {
+        "north": { "texture": "#all" },
+        "east": { "texture": "#all" },
+        "south": { "texture": "#all" },
+        "west": { "texture": "#all" },
+        "up": { "texture": "#all" },
+        "down": { "texture": "#all" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "multipart": [
+    {
+      "when": { "stage": "marker" },
+      "apply": { "model": "pitchatent:block/stake_marker" }
+    },
+    {
+      "when": { "stage": "loose" },
+      "apply": { "model": "pitchatent:block/stake_loose" }
+    },
+    {
+      "when": { "stage": "hammered|tarp_loose|tarp_tight" },
+      "apply": { "model": "pitchatent:block/stake_hammered" }
+    }
+  ]
+}
