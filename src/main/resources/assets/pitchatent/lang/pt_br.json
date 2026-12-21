@@ -1,0 +1,13 @@
+{
+  "itemGroup.pitchatent": "Pitch A Tent",
+
+  "item.pitchatent.camping_hammer": "Martelo de Acampamento",
+  "item.pitchatent.tent_stake": "Estaca de Barraca",
+  "item.pitchatent.tent_pole": "Vara de Barraca",
+  "item.pitchatent.canvas_tarp": "Lona de Barraca",
+
+  "tooltip.pitchatent.camping_hammer": "Finca estacas e mastros no chão. Shift + Botão Direito na barraca para desmontar.",
+  "tooltip.pitchatent.tent_stake": "Botão Direito em terreno plano para iniciar uma barraca A-Frame (4 necessárias).",
+  "tooltip.pitchatent.tent_pole": "Forma os mastros frontal e traseiro da barraca (2 necessários).",
+  "tooltip.pitchatent.canvas_tarp": "Cobre a estrutura de cordas e se prende às 4 estacas dos cantos."
+}

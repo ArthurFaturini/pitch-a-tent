@@ -1,0 +1,13 @@
+{
+  "itemGroup.pitchatent": "Pitch A Tent",
+
+  "item.pitchatent.camping_hammer": "Camping Hammer",
+  "item.pitchatent.tent_stake": "Tent Stake",
+  "item.pitchatent.tent_pole": "Tent Pole",
+  "item.pitchatent.canvas_tarp": "Canvas Tarp",
+
+  "tooltip.pitchatent.camping_hammer": "Drives tent stakes and poles into the ground. Shift + Right-Click a tent to pack it up.",
+  "tooltip.pitchatent.tent_stake": "Right-Click flat ground to start an A-Frame tent (4 required).",
+  "tooltip.pitchatent.tent_pole": "Forms the front and rear ridge supports of the tent (2 required).",
+  "tooltip.pitchatent.canvas_tarp": "Drapes over a roped A-Frame tent and fastens to the 4 corner stakes."
+}
