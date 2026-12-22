@@ -31,5 +31,6 @@ run-data/
 # Files from Forge MDK
 forge*changelog.txt
 
-# Agent coordination files
+# Agent coordination & local workflow files
+.agent/
 .agents/
