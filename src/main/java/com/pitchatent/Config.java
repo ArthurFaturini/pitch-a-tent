@@ -36,12 +36,30 @@ public class Config {
     public static StringFallbackMode stringFallbackMode = StringFallbackMode.AUTO;
     public static int campingHammerDurability = 128;
 
-    @SubscribeEvent
-    static void onLoad(final ModConfigEvent event) {
-        if (event.getConfig().getSpec() != SPEC) {
-            return;
-        }
+    private static void bake() {
         stringFallbackMode = STRING_FALLBACK_MODE.get();
         campingHammerDurability = CAMPING_HAMMER_DURABILITY.get();
+    }
+
+    @SubscribeEvent
+    static void onLoading(final ModConfigEvent.Loading event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            bake();
+        }
+    }
+
+    @SubscribeEvent
+    static void onReloading(final ModConfigEvent.Reloading event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            bake();
+        }
+    }
+
+    @SubscribeEvent
+    static void onUnloading(final ModConfigEvent.Unloading event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            stringFallbackMode = StringFallbackMode.AUTO;
+            campingHammerDurability = 128;
+        }
     }
 }
