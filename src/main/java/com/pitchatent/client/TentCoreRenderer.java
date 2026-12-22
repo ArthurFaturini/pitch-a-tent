@@ -32,8 +32,8 @@ import java.util.UUID;
 
 /**
  * Renders the 3D taut ropes (1 ridgeline + 4 guy-lines), live in-hand guide ropes,
- * and the continuous A-Frame canvas canopy (roof slopes, side skirts, 16 dye colors,
- * and independent 3-state front & rear interactive door flaps).
+ * and the continuous A-Frame canvas canopy with 1:1 world-proportional UVs (16 px/block),
+ * 16 softened dye colors, subtle ridge/hem/corner grommet detailing, and 3-state front/rear doors.
  */
 public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity> {
     private static final ResourceLocation ROPE_TEXTURE =
@@ -49,6 +49,7 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
     // Pole hammered top ends cleanly at ly=2.00; canvas apex sits right on top at ly=2.06 (no poke-through).
     private static final double Z_FRONT = -0.08;
     private static final double Z_BACK = 3.08;
+    private static final double Z_SPAN = Z_BACK - Z_FRONT;
     private static final double Z_FRONT_DOOR = -0.04;
     private static final double Z_BACK_DOOR = 3.04;
     private static final double RIDGE_Y_TIGHT = 2.06;
@@ -64,8 +65,23 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
     private static final double SKIRT_X_LOOSE = 1.30;
     private static final double SKIRT_Y_LOOSE = 0.14;
 
+    // Structural fabric detail offsets & widths (micro-offsets guarantee zero Z-fighting)
     private static final double INNER_OFFSET = 0.016;
+    private static final double HEM_OFFSET = 0.0035;
+    private static final double PATCH_OFFSET = 0.004;
+    private static final double GROMMET_OFFSET = 0.0075;
+    private static final double HEM_WIDTH = 0.105; // ~1.7 px stitched hem band
     private static final int SLOPE_STEPS = 4;
+
+    // Subtle tone multipliers relative to the tent's active color (coherent across all 16 dyes + default olive)
+    private static final float RIDGE_BAND_FACTOR = 0.83F;
+    private static final float HEM_BAND_FACTOR = 0.84F;
+    private static final float CORNER_PATCH_FACTOR = 0.77F;
+
+    // Dark forged iron grommet color (matching the tent pole ferrules)
+    private static final float GROMMET_R = 56.0F / 255.0F;
+    private static final float GROMMET_G = 60.0F / 255.0F;
+    private static final float GROMMET_B = 66.0F / 255.0F;
 
     public TentCoreRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -131,7 +147,7 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
             }
         }
 
-        // 2. Render continuous A-Frame canvas canopy & interactive front/back doors
+        // 2. Render continuous A-Frame canvas canopy, stitched details & interactive doors
         if (hasTarp) {
             renderCanvasCanopy(blockEntity, level, corePos, facing, poseStack, bufferSource);
         }
@@ -140,6 +156,11 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
     @Override
     public boolean shouldRenderOffScreen(TentCoreBlockEntity blockEntity) {
         return blockEntity.hasActiveRopeAnchors();
+    }
+
+    @Override
+    public int getViewDistance() {
+        return 256;
     }
 
     private void renderCanvasCanopy(
@@ -164,13 +185,21 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
         float rawG = ((tintRgb >> 8) & 0xFF) / 255.0F;
         float rawB = (tintRgb & 0xFF) / 255.0F;
 
-        float baseR = allTight ? rawR : Math.min(1.0F, rawR * 1.08F);
+        float baseR = allTight ? rawR : Math.min(1.0F, rawR * 1.07F);
         float baseG = allTight ? rawG : Math.min(1.0F, rawG * 1.03F);
         float baseB = allTight ? rawB : Math.min(1.0F, rawB * 1.03F);
 
-        float trimR = rawR * 0.65F;
-        float trimG = rawG * 0.65F;
-        float trimB = rawB * 0.65F;
+        float ridgeR = baseR * RIDGE_BAND_FACTOR;
+        float ridgeG = baseG * RIDGE_BAND_FACTOR;
+        float ridgeB = baseB * RIDGE_BAND_FACTOR;
+
+        float hemR = baseR * HEM_BAND_FACTOR;
+        float hemG = baseG * HEM_BAND_FACTOR;
+        float hemB = baseB * HEM_BAND_FACTOR;
+
+        float patchR = baseR * CORNER_PATCH_FACTOR;
+        float patchG = baseG * CORNER_PATCH_FACTOR;
+        float patchB = baseB * CORNER_PATCH_FACTOR;
 
         double ridgeY = allTight ? RIDGE_Y_TIGHT : RIDGE_Y_LOOSE;
 
@@ -179,20 +208,22 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
         Matrix4f mat = pose.pose();
         Matrix3f normMat = pose.normal();
 
-        // Left & right roof slopes + lower mud-skirts
-        renderRoofSlope(mat, normMat, canvas, facing, -1.0, ridgeY, tFL, tBL, baseR, baseG, baseB, exteriorLight, interiorLight);
-        renderRoofSlope(mat, normMat, canvas, facing, +1.0, ridgeY, tFR, tBR, baseR, baseG, baseB, exteriorLight, interiorLight);
+        // Left & right roof slopes + mud-skirts + bottom/eave hems + corner grommets
+        renderRoofSlope(mat, normMat, canvas, facing, -1.0, ridgeY, tFL, tBL,
+                baseR, baseG, baseB, hemR, hemG, hemB, patchR, patchG, patchB, exteriorLight, interiorLight);
+        renderRoofSlope(mat, normMat, canvas, facing, +1.0, ridgeY, tFR, tBR,
+                baseR, baseG, baseB, hemR, hemG, hemB, patchR, patchG, patchB, exteriorLight, interiorLight);
 
-        // Reinforced ridge seam cap matching the tent's color palette
-        renderRidgeCap(mat, normMat, canvas, facing, ridgeY, trimR, trimG, trimB, exteriorLight);
+        // Reinforced ridge seam band along the apex (1:1 world UVs, micro-offset above slopes)
+        renderRidgeCap(mat, normMat, canvas, facing, ridgeY, ridgeR, ridgeG, ridgeB, exteriorLight);
 
         // Interactive Front Door (lz = Z_FRONT_DOOR, outward = -1)
         renderEndDoor(mat, normMat, canvas, facing, Z_FRONT_DOOR, -1.0, ridgeY, tFL, tFR,
-                blockEntity.getFrontDoorState(), baseR, baseG, baseB, trimR, trimG, trimB, exteriorLight, interiorLight);
+                blockEntity.getFrontDoorState(), baseR, baseG, baseB, hemR, hemG, hemB, exteriorLight, interiorLight);
 
         // Interactive Back Door (lz = Z_BACK_DOOR, outward = +1)
         renderEndDoor(mat, normMat, canvas, facing, Z_BACK_DOOR, +1.0, ridgeY, tBL, tBR,
-                blockEntity.getBackDoorState(), baseR, baseG, baseB, trimR, trimG, trimB, exteriorLight, interiorLight);
+                blockEntity.getBackDoorState(), baseR, baseG, baseB, hemR, hemG, hemB, exteriorLight, interiorLight);
     }
 
     private void renderRoofSlope(
@@ -205,6 +236,8 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
             double tFront,
             double tBack,
             float baseR, float baseG, float baseB,
+            float hemR, float hemG, float hemB,
+            float patchR, float patchG, float patchB,
             int exteriorLight,
             int interiorLight
     ) {
@@ -216,8 +249,18 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
         double sagFront = (1.0 - tFront) * 0.16;
         double sagBack = (1.0 - tBack) * 0.16;
 
-        float outerShade = sideSign < 0 ? 0.96F : 0.91F;
-        float innerShade = 0.76F;
+        float outerShade = sideSign < 0 ? 0.96F : 0.92F;
+        float innerShade = 0.78F;
+        float uMax = (float) Z_SPAN;
+
+        Vec3 outerNormal = localDir(facing, sideSign * 0.707, 0.707, 0.0);
+        Vec3 innerNormal = new Vec3(0.0, 1.0, 0.0);
+        Vec3 inShift = localDir(facing, -sideSign * INNER_OFFSET * 0.7, -INNER_OFFSET * 0.7, 0.0);
+        Vec3 hemOutShift = localDir(facing, sideSign * HEM_OFFSET * 0.707, HEM_OFFSET * 0.707, 0.0);
+
+        // Track cumulative real arc-length along the slope so every texel stays 1:1 (16 px/block)
+        double vFrontCum = 0.0;
+        double vBackCum = 0.0;
 
         for (int i = 0; i < SLOPE_STEPS; i++) {
             double u0 = (double) i / SLOPE_STEPS;
@@ -233,47 +276,175 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
             double xB1 = lerp(0.0, eaveXBack, u1);
             double yB1 = lerp(ridgeY, eaveYBack, u1) - sagBack * Math.sin(Math.PI * u1);
 
+            double segFrontLen = Math.hypot(xF1 - xF0, yF1 - yF0);
+            double segBackLen = Math.hypot(xB1 - xB0, yB1 - yB0);
+            float vf0 = (float) vFrontCum;
+            float vf1 = (float) (vFrontCum + segFrontLen);
+            float vb0 = (float) vBackCum;
+            float vb1 = (float) (vBackCum + segBackLen);
+            vFrontCum += segFrontLen;
+            vBackCum += segBackLen;
+
             Vec3 pF0 = localToRel(facing, xF0, yF0, Z_FRONT);
             Vec3 pF1 = localToRel(facing, xF1, yF1, Z_FRONT);
             Vec3 pB1 = localToRel(facing, xB1, yB1, Z_BACK);
             Vec3 pB0 = localToRel(facing, xB0, yB0, Z_BACK);
 
-            Vec3 outerNormal = localDir(facing, sideSign * 0.707, 0.707, 0.0);
-            float v0 = (float) (u0 * 2.0);
-            float v1 = (float) (u1 * 2.0);
-            addQuadWithNormal(mat, normMat, consumer, pF0, pF1, pB1, pB0, outerNormal,
-                    0.0F, 3.0F, v0, v1,
-                    baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+            // Outer roof surface with exact per-edge world arc-length UVs
+            addQuadExplicitUv(mat, normMat, consumer,
+                    pF0, 0.0F, vf0,
+                    pF1, 0.0F, vf1,
+                    pB1, uMax, vb1,
+                    pB0, uMax, vb0,
+                    outerNormal, baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
 
-            Vec3 inShift = localDir(facing, -sideSign * INNER_OFFSET * 0.7, -INNER_OFFSET * 0.7, 0.0);
-            Vec3 innerNormal = new Vec3(0.0, 1.0, 0.0);
-            addQuadWithNormal(mat, normMat, consumer,
-                    pF0.add(inShift), pB0.add(inShift), pB1.add(inShift), pF1.add(inShift), innerNormal,
-                    0.0F, 3.0F, v0, v1,
-                    baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
+            // Inner roof surface (receives interior lantern light)
+            addQuadExplicitUv(mat, normMat, consumer,
+                    pF0.add(inShift), 0.0F, vf0,
+                    pB0.add(inShift), uMax, vb0,
+                    pB1.add(inShift), uMax, vb1,
+                    pF1.add(inShift), 0.0F, vf1,
+                    innerNormal, baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
+
+            // Discrete front & rear roof edge hem strips (~1.6 px wide, zero Z-fighting)
+            Vec3 pF0Hem = localToRel(facing, xF0, yF0, Z_FRONT + HEM_WIDTH).add(hemOutShift);
+            Vec3 pF1Hem = localToRel(facing, xF1, yF1, Z_FRONT + HEM_WIDTH).add(hemOutShift);
+            addQuadExplicitUv(mat, normMat, consumer,
+                    pF0.add(hemOutShift), 0.0F, vf0,
+                    pF1.add(hemOutShift), 0.0F, vf1,
+                    pF1Hem, (float) HEM_WIDTH, vf1,
+                    pF0Hem, (float) HEM_WIDTH, vf0,
+                    outerNormal, hemR * outerShade, hemG * outerShade, hemB * outerShade, exteriorLight);
+
+            Vec3 pB0Hem = localToRel(facing, xB0, yB0, Z_BACK - HEM_WIDTH).add(hemOutShift);
+            Vec3 pB1Hem = localToRel(facing, xB1, yB1, Z_BACK - HEM_WIDTH).add(hemOutShift);
+            addQuadExplicitUv(mat, normMat, consumer,
+                    pB0Hem, (float) (Z_SPAN - HEM_WIDTH), vb0,
+                    pB1Hem, (float) (Z_SPAN - HEM_WIDTH), vb1,
+                    pB1.add(hemOutShift), uMax, vb1,
+                    pB0.add(hemOutShift), uMax, vb0,
+                    outerNormal, hemR * outerShade, hemG * outerShade, hemB * outerShade, exteriorLight);
         }
 
+        // Side mud-skirt dropping from eave down near the ground (1:1 world UV)
         double skirtXFront = sideSign * lerp(SKIRT_X_LOOSE, SKIRT_X_TIGHT, tFront);
         double skirtYFront = lerp(SKIRT_Y_LOOSE, SKIRT_Y_TIGHT, tFront);
         double skirtXBack = sideSign * lerp(SKIRT_X_LOOSE, SKIRT_X_TIGHT, tBack);
         double skirtYBack = lerp(SKIRT_Y_LOOSE, SKIRT_Y_TIGHT, tBack);
+
+        float skirtLenFront = (float) Math.hypot(skirtXFront - eaveXFront, eaveYFront - skirtYFront);
+        float skirtLenBack = (float) Math.hypot(skirtXBack - eaveXBack, eaveYBack - skirtYBack);
 
         Vec3 sF0 = localToRel(facing, eaveXFront, eaveYFront, Z_FRONT);
         Vec3 sF1 = localToRel(facing, skirtXFront, skirtYFront, Z_FRONT);
         Vec3 sB1 = localToRel(facing, skirtXBack, skirtYBack, Z_BACK);
         Vec3 sB0 = localToRel(facing, eaveXBack, eaveYBack, Z_BACK);
 
-        float skirtShade = 0.88F;
+        float skirtShade = 0.89F;
         Vec3 skirtOutNormal = localDir(facing, sideSign * 0.92, 0.39, 0.0);
-        addQuadWithNormal(mat, normMat, consumer, sF0, sF1, sB1, sB0, skirtOutNormal,
-                0.0F, 3.0F, 0.0F, 0.5F,
-                baseR * skirtShade, baseG * skirtShade, baseB * skirtShade, exteriorLight);
+        addQuadExplicitUv(mat, normMat, consumer,
+                sF0, 0.0F, 0.0F,
+                sF1, 0.0F, skirtLenFront,
+                sB1, uMax, skirtLenBack,
+                sB0, uMax, 0.0F,
+                skirtOutNormal, baseR * skirtShade, baseG * skirtShade, baseB * skirtShade, exteriorLight);
 
         Vec3 skirtIn = localDir(facing, -sideSign * INNER_OFFSET, 0.0, 0.0);
-        addQuadWithNormal(mat, normMat, consumer,
-                sF0.add(skirtIn), sB0.add(skirtIn), sB1.add(skirtIn), sF1.add(skirtIn), new Vec3(0.0, 1.0, 0.0),
-                0.0F, 3.0F, 0.0F, 0.5F,
-                baseR * 0.76F, baseG * 0.76F, baseB * 0.76F, interiorLight);
+        addQuadExplicitUv(mat, normMat, consumer,
+                sF0.add(skirtIn), 0.0F, 0.0F,
+                sB0.add(skirtIn), uMax, 0.0F,
+                sB1.add(skirtIn), uMax, skirtLenBack,
+                sF1.add(skirtIn), 0.0F, skirtLenFront,
+                innerNormal, baseR * 0.76F, baseG * 0.76F, baseB * 0.76F, interiorLight);
+
+        // Stitched bottom hem band along the lower edge of the side skirt (~1.7 px tall)
+        double hemTFront = Math.max(0.0, 1.0 - HEM_WIDTH / Math.max(0.12, skirtLenFront));
+        double hemTBack = Math.max(0.0, 1.0 - HEM_WIDTH / Math.max(0.12, skirtLenBack));
+        Vec3 skirtHemShift = localDir(facing, sideSign * HEM_OFFSET, 0.0, 0.0);
+        Vec3 hF0 = sF0.lerp(sF1, hemTFront).add(skirtHemShift);
+        Vec3 hF1 = sF1.add(skirtHemShift);
+        Vec3 hB1 = sB1.add(skirtHemShift);
+        Vec3 hB0 = sB0.lerp(sB1, hemTBack).add(skirtHemShift);
+        addQuadExplicitUv(mat, normMat, consumer,
+                hF0, 0.0F, 0.0F,
+                hF1, 0.0F, (float) HEM_WIDTH,
+                hB1, uMax, (float) HEM_WIDTH,
+                hB0, uMax, 0.0F,
+                skirtOutNormal, hemR * skirtShade, hemG * skirtShade, hemB * skirtShade, exteriorLight);
+
+        // Discrete corner reinforcement patches + dark forged-iron grommets at front & back lower corners
+        renderCornerGrommet(mat, normMat, consumer, facing, sideSign,
+                eaveXFront, eaveYFront, skirtXFront, skirtYFront, Z_FRONT, +1.0,
+                patchR * skirtShade, patchG * skirtShade, patchB * skirtShade, skirtOutNormal, exteriorLight);
+        renderCornerGrommet(mat, normMat, consumer, facing, sideSign,
+                eaveXBack, eaveYBack, skirtXBack, skirtYBack, Z_BACK, -1.0,
+                patchR * skirtShade, patchG * skirtShade, patchB * skirtShade, skirtOutNormal, exteriorLight);
+    }
+
+    /**
+     * Renders a small reinforced fabric corner patch (~3.5 x 2.8 px) and a tiny dark iron
+     * grommet/eyelet dot (~0.9 px) at a lower tent corner with clean outward micro-offsets.
+     */
+    private void renderCornerGrommet(
+            Matrix4f mat,
+            Matrix3f normMat,
+            VertexConsumer consumer,
+            Direction facing,
+            double sideSign,
+            double eaveX, double eaveY,
+            double skirtX, double skirtY,
+            double zEdge,
+            double zInwardDir,
+            float patchR, float patchG, float patchB,
+            Vec3 normal,
+            int light
+    ) {
+        double patchW = 0.22;
+        double z0 = zEdge + zInwardDir * 0.015;
+        double z1 = z0 + zInwardDir * patchW;
+        double zMin = Math.min(z0, z1);
+        double zMax = Math.max(z0, z1);
+
+        // Span from ~35% down the skirt to the bottom edge
+        double topX = lerp(eaveX, skirtX, 0.40);
+        double topY = lerp(eaveY, skirtY, 0.40);
+        double botX = lerp(eaveX, skirtX, 0.96);
+        double botY = lerp(eaveY, skirtY, 0.96);
+
+        Vec3 patchShift = localDir(facing, sideSign * PATCH_OFFSET, 0.0, 0.0);
+        Vec3 p0 = localToRel(facing, topX, topY, zMin).add(patchShift);
+        Vec3 p1 = localToRel(facing, botX, botY, zMin).add(patchShift);
+        Vec3 p2 = localToRel(facing, botX, botY, zMax).add(patchShift);
+        Vec3 p3 = localToRel(facing, topX, topY, zMax).add(patchShift);
+
+        float patchH = (float) Math.hypot(botX - topX, topY - botY);
+        addQuadExplicitUv(mat, normMat, consumer,
+                p0, 0.0F, 0.0F,
+                p1, 0.0F, patchH,
+                p2, (float) patchW, patchH,
+                p3, (float) patchW, 0.0F,
+                normal, patchR, patchG, patchB, light);
+
+        // Dark iron grommet/eyelet dot centered in the lower-outer corner of the patch
+        double gZCenter = zEdge + zInwardDir * 0.095;
+        double gHalfZ = 0.028;
+        double gTopX = lerp(eaveX, skirtX, 0.62);
+        double gTopY = lerp(eaveY, skirtY, 0.62);
+        double gBotX = lerp(eaveX, skirtX, 0.78);
+        double gBotY = lerp(eaveY, skirtY, 0.78);
+
+        Vec3 grommetShift = localDir(facing, sideSign * GROMMET_OFFSET, 0.0, 0.0);
+        Vec3 g0 = localToRel(facing, gTopX, gTopY, gZCenter - gHalfZ).add(grommetShift);
+        Vec3 g1 = localToRel(facing, gBotX, gBotY, gZCenter - gHalfZ).add(grommetShift);
+        Vec3 g2 = localToRel(facing, gBotX, gBotY, gZCenter + gHalfZ).add(grommetShift);
+        Vec3 g3 = localToRel(facing, gTopX, gTopY, gZCenter + gHalfZ).add(grommetShift);
+
+        addQuadExplicitUv(mat, normMat, consumer,
+                g0, 0.0F, 0.0F,
+                g1, 0.0F, 0.06F,
+                g2, 0.06F, 0.06F,
+                g3, 0.06F, 0.0F,
+                normal, GROMMET_R, GROMMET_G, GROMMET_B, light);
     }
 
     private void renderRidgeCap(
@@ -282,31 +453,45 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
             VertexConsumer consumer,
             Direction facing,
             double ridgeY,
-            float trimR, float trimG, float trimB,
+            float ridgeR, float ridgeG, float ridgeB,
             int exteriorLight
     ) {
-        double halfW = 0.055;
-        double topY = ridgeY + 0.025;
-        double sideY = ridgeY - 0.03;
+        double halfW = 0.072;
+        double topY = ridgeY + 0.010;
+        double sideY = ridgeY - 0.048;
+        double zF = Z_FRONT - 0.003;
+        double zB = Z_BACK + 0.003;
+        float uMax = (float) (zB - zF);
+        float vBand = (float) Math.hypot(halfW, topY - sideY);
 
-        Vec3 fL = localToRel(facing, -halfW, sideY, Z_FRONT - 0.005);
-        Vec3 fT = localToRel(facing, 0.0, topY, Z_FRONT - 0.005);
-        Vec3 fR = localToRel(facing, halfW, sideY, Z_FRONT - 0.005);
-        Vec3 bL = localToRel(facing, -halfW, sideY, Z_BACK + 0.005);
-        Vec3 bT = localToRel(facing, 0.0, topY, Z_BACK + 0.005);
-        Vec3 bR = localToRel(facing, halfW, sideY, Z_BACK + 0.005);
+        Vec3 fL = localToRel(facing, -halfW, sideY, zF);
+        Vec3 fT = localToRel(facing, 0.0, topY, zF);
+        Vec3 fR = localToRel(facing, halfW, sideY, zF);
+        Vec3 bL = localToRel(facing, -halfW, sideY, zB);
+        Vec3 bT = localToRel(facing, 0.0, topY, zB);
+        Vec3 bR = localToRel(facing, halfW, sideY, zB);
 
-        Vec3 upNormal = new Vec3(0.0, 1.0, 0.0);
-        addQuadWithNormal(mat, normMat, consumer, fT, fL, bL, bT, upNormal,
-                0.0F, 3.0F, 0.0F, 0.25F, trimR, trimG, trimB, exteriorLight);
-        addQuadWithNormal(mat, normMat, consumer, fR, fT, bT, bR, upNormal,
-                0.0F, 3.0F, 0.0F, 0.25F, trimR * 0.94F, trimG * 0.94F, trimB * 0.94F, exteriorLight);
+        Vec3 leftNormal = localDir(facing, -0.60, 0.80, 0.0);
+        Vec3 rightNormal = localDir(facing, 0.60, 0.80, 0.0);
+
+        addQuadExplicitUv(mat, normMat, consumer,
+                fT, 0.0F, 0.0F,
+                fL, 0.0F, vBand,
+                bL, uMax, vBand,
+                bT, uMax, 0.0F,
+                leftNormal, ridgeR * 0.97F, ridgeG * 0.97F, ridgeB * 0.97F, exteriorLight);
+        addQuadExplicitUv(mat, normMat, consumer,
+                fR, 0.0F, vBand,
+                fT, 0.0F, 0.0F,
+                bT, uMax, 0.0F,
+                bR, uMax, vBand,
+                rightNormal, ridgeR * 0.92F, ridgeG * 0.92F, ridgeB * 0.92F, exteriorLight);
     }
 
     /**
      * Renders either the front (outSign = -1) or rear (outSign = +1) triangular end doorway
-     * in all 3 interactive states: OPEN (rolled-back outer trim), PARTIAL (parted curtains),
-     * or CLOSED (fully sealed A-Frame pentagon with center overlap seam).
+     * in all 3 interactive states using exact 1:1 planar world-space UVs (zero trapezoid distortion)
+     * plus stitched edge hems with clean outward micro-offsets.
      */
     private void renderEndDoor(
             Matrix4f mat,
@@ -320,7 +505,7 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
             double tR,
             TentDoorState doorState,
             float baseR, float baseG, float baseB,
-            float trimR, float trimG, float trimB,
+            float hemR, float hemG, float hemB,
             int exteriorLight,
             int interiorLight
     ) {
@@ -335,102 +520,173 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
         double skirtYR = lerp(SKIRT_Y_LOOSE, SKIRT_Y_TIGHT, tR);
 
         double bottomY = Math.min(skirtYL, skirtYR);
-        float outerShade = 0.90F;
+        double topY = ridgeY - 0.01;
+        float outerShade = 0.91F;
         float innerShade = 0.78F;
 
         Vec3 outNormal = localDir(facing, 0.0, 0.35, outSign * 0.93);
         Vec3 inNormal = new Vec3(0.0, 1.0, 0.0);
-        Vec3 inShift = localDir(facing, 0.0, 0.0, -outSign * INNER_OFFSET);
-
-        Vec3 top = localToRel(facing, 0.0, ridgeY - 0.01, zPlane);
-        Vec3 eL = localToRel(facing, eaveXL, eaveYL, zPlane);
-        Vec3 sL = localToRel(facing, skirtXL, skirtYL, zPlane);
-        Vec3 eR = localToRel(facing, eaveXR, eaveYR, zPlane);
-        Vec3 sR = localToRel(facing, skirtXR, skirtYR, zPlane);
+        double zIn = zPlane - outSign * INNER_OFFSET;
+        double zHem = zPlane + outSign * HEM_OFFSET;
 
         if (doorState == TentDoorState.CLOSED) {
-            Vec3 botC = localToRel(facing, 0.0, bottomY, zPlane);
+            // Left & right outer halves with 1:1 planar world-space UVs
+            addPlanarEndQuad(mat, normMat, consumer, facing, zPlane, ridgeY,
+                    0.0, topY, eaveXL, eaveYL, skirtXL, skirtYL, 0.0, bottomY,
+                    outNormal, baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+            addPlanarEndQuad(mat, normMat, consumer, facing, zPlane, ridgeY,
+                    0.0, topY, 0.0, bottomY, skirtXR, skirtYR, eaveXR, eaveYR,
+                    outNormal, baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
 
-            // Sealed left & right halves
-            addQuadWithNormal(mat, normMat, consumer, top, eL, sL, botC, outNormal,
-                    0.0F, 2.0F, 0.0F, 2.0F,
-                    baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
-            addQuadWithNormal(mat, normMat, consumer, top, botC, sR, eR, outNormal,
-                    0.0F, 2.0F, 0.0F, 2.0F,
-                    baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+            // Center overlap placket hem (~1.4 px wide) + bottom hem (~1.6 px tall)
+            double halfSeam = 0.044;
+            addPlanarEndQuad(mat, normMat, consumer, facing, zHem, ridgeY,
+                    -halfSeam, topY - 0.01, -halfSeam, bottomY, halfSeam, bottomY, halfSeam, topY - 0.01,
+                    outNormal, hemR * outerShade, hemG * outerShade, hemB * outerShade, exteriorLight);
+            addPlanarEndQuad(mat, normMat, consumer, facing, zHem, ridgeY,
+                    skirtXL, bottomY + HEM_WIDTH, skirtXL, bottomY, skirtXR, bottomY, skirtXR, bottomY + HEM_WIDTH,
+                    outNormal, hemR * outerShade, hemG * outerShade, hemB * outerShade, exteriorLight);
 
-            // Subtle vertical center flap overlap / zipper trim on the outside
-            double zSeam = zPlane + outSign * 0.008;
-            Vec3 seamTL = localToRel(facing, -0.032, ridgeY - 0.02, zSeam);
-            Vec3 seamBL = localToRel(facing, -0.032, bottomY, zSeam);
-            Vec3 seamBR = localToRel(facing, 0.032, bottomY, zSeam);
-            Vec3 seamTR = localToRel(facing, 0.032, ridgeY - 0.02, zSeam);
-            addQuadWithNormal(mat, normMat, consumer, seamTL, seamBL, seamBR, seamTR, outNormal,
-                    0.0F, 0.15F, 0.0F, 2.0F, trimR, trimG, trimB, exteriorLight);
-
-            // Interior faces
-            addQuadWithNormal(mat, normMat, consumer,
-                    top.add(inShift), botC.add(inShift), sL.add(inShift), eL.add(inShift), inNormal,
-                    0.0F, 2.0F, 0.0F, 2.0F,
-                    baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
-            addQuadWithNormal(mat, normMat, consumer,
-                    top.add(inShift), eR.add(inShift), sR.add(inShift), botC.add(inShift), inNormal,
-                    0.0F, 2.0F, 0.0F, 2.0F,
-                    baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
+            // Interior faces (lit by interior lantern light)
+            addPlanarEndQuad(mat, normMat, consumer, facing, zIn, ridgeY,
+                    0.0, topY, 0.0, bottomY, skirtXL, skirtYL, eaveXL, eaveYL,
+                    inNormal, baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
+            addPlanarEndQuad(mat, normMat, consumer, facing, zIn, ridgeY,
+                    0.0, topY, eaveXR, eaveYR, skirtXR, skirtYR, 0.0, bottomY,
+                    inNormal, baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
             return;
         }
 
         if (doorState == TentDoorState.PARTIAL) {
-            // Half-open parted flaps leaving a comfortable ~1.36-block center doorway
-            double zParted = zPlane + outSign * 0.05;
-            Vec3 topPartL = localToRel(facing, -0.14, ridgeY - 0.18, zParted);
-            Vec3 botPartL = localToRel(facing, -0.72, bottomY + 0.02, zParted);
-            Vec3 topPartR = localToRel(facing, 0.14, ridgeY - 0.18, zParted);
-            Vec3 botPartR = localToRel(facing, 0.72, bottomY + 0.02, zParted);
+            double zParted = zPlane + outSign * 0.045;
+            double zPartedIn = zParted - outSign * INNER_OFFSET;
+            double zPartedHem = zParted + outSign * HEM_OFFSET;
+            double botPartX = 0.72;
+            double botPartY = bottomY + 0.02;
 
-            // Left parted flap (outer + inner)
-            addQuadWithNormal(mat, normMat, consumer, top, eL, sL, botPartL, outNormal,
-                    0.0F, 1.5F, 0.0F, 2.0F,
-                    baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
-            addQuadWithNormal(mat, normMat, consumer, top, botPartL, topPartL, top, outNormal,
-                    0.0F, 0.4F, 0.0F, 1.5F, trimR, trimG, trimB, exteriorLight);
-            addQuadWithNormal(mat, normMat, consumer,
-                    top.add(inShift), botPartL.add(inShift), sL.add(inShift), eL.add(inShift), inNormal,
-                    0.0F, 1.5F, 0.0F, 2.0F,
-                    baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
+            // Left parted flap (outer + inner + stitched inner-edge hem)
+            addPlanarEndQuad(mat, normMat, consumer, facing, zPlane, zParted, ridgeY,
+                    0.0, topY, false, eaveXL, eaveYL, false, skirtXL, skirtYL, false, -botPartX, botPartY, true,
+                    outNormal, baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+            addPlanarEndQuad(mat, normMat, consumer, facing, zIn, zPartedIn, ridgeY,
+                    0.0, topY, false, -botPartX, botPartY, true, skirtXL, skirtYL, false, eaveXL, eaveYL, false,
+                    inNormal, baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
 
-            // Right parted flap (outer + inner)
-            addQuadWithNormal(mat, normMat, consumer, top, botPartR, sR, eR, outNormal,
-                    0.0F, 1.5F, 0.0F, 2.0F,
-                    baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
-            addQuadWithNormal(mat, normMat, consumer, top, topPartR, botPartR, top, outNormal,
-                    0.0F, 0.4F, 0.0F, 1.5F, trimR, trimG, trimB, exteriorLight);
-            addQuadWithNormal(mat, normMat, consumer,
-                    top.add(inShift), eR.add(inShift), sR.add(inShift), botPartR.add(inShift), inNormal,
-                    0.0F, 1.5F, 0.0F, 2.0F,
-                    baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
+            // Stitched hem along the diagonal parted opening edge (left flap)
+            addPlanarEndQuad(mat, normMat, consumer, facing, zHem, zPartedHem, ridgeY,
+                    0.0, topY, false, -0.10, topY - 0.09, false, -botPartX - HEM_WIDTH, botPartY, true, -botPartX, botPartY, true,
+                    outNormal, hemR * outerShade, hemG * outerShade, hemB * outerShade, exteriorLight);
+
+            // Right parted flap (outer + inner + stitched inner-edge hem)
+            addPlanarEndQuad(mat, normMat, consumer, facing, zPlane, zParted, ridgeY,
+                    0.0, topY, false, botPartX, botPartY, true, skirtXR, skirtYR, false, eaveXR, eaveYR, false,
+                    outNormal, baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+            addPlanarEndQuad(mat, normMat, consumer, facing, zIn, zPartedIn, ridgeY,
+                    0.0, topY, false, eaveXR, eaveYR, false, skirtXR, skirtYR, false, botPartX, botPartY, true,
+                    inNormal, baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
+
+            // Stitched hem along the diagonal parted opening edge (right flap)
+            addPlanarEndQuad(mat, normMat, consumer, facing, zHem, zPartedHem, ridgeY,
+                    0.0, topY, false, botPartX, botPartY, true, botPartX + HEM_WIDTH, botPartY, true, 0.10, topY - 0.09, false,
+                    outNormal, hemR * outerShade, hemG * outerShade, hemB * outerShade, exteriorLight);
             return;
         }
 
-        // OPEN: neatly rolled/tied-back narrow canvas trim framing the outer slopes
-        double trimDrop = 0.14;
-        Vec3 topIn = localToRel(facing, 0.0, ridgeY - trimDrop, zPlane);
-        Vec3 eLIn = localToRel(facing, eaveXL * 0.82, eaveYL - 0.04, zPlane);
-        Vec3 sLIn = localToRel(facing, skirtXL * 0.84, skirtYL, zPlane);
-        Vec3 eRIn = localToRel(facing, eaveXR * 0.82, eaveYR - 0.04, zPlane);
-        Vec3 sRIn = localToRel(facing, skirtXR * 0.84, skirtYR, zPlane);
+        // OPEN: neatly rolled/tied-back narrow flaps framing the outer slopes with stitched hem accent
+        double trimDrop = 0.13;
+        double topInY = ridgeY - trimDrop;
+        double eaveInXL = eaveXL * 0.83;
+        double eaveInYL = eaveYL - 0.03;
+        double skirtInXL = skirtXL * 0.85;
 
-        // Left rolled-back trim + lower tie corner
-        addQuadWithNormal(mat, normMat, consumer, top, eL, eLIn, topIn, outNormal,
-                0.0F, 2.0F, 0.0F, 0.35F, trimR, trimG, trimB, exteriorLight);
-        addQuadWithNormal(mat, normMat, consumer, eL, sL, sLIn, eLIn, outNormal,
-                0.0F, 0.4F, 0.0F, 0.6F, trimR, trimG, trimB, exteriorLight);
+        double eaveInXR = eaveXR * 0.83;
+        double eaveInYR = eaveYR - 0.03;
+        double skirtInXR = skirtXR * 0.85;
 
-        // Right rolled-back trim + lower tie corner
-        addQuadWithNormal(mat, normMat, consumer, top, topIn, eRIn, eR, outNormal,
-                0.0F, 2.0F, 0.0F, 0.35F, trimR, trimG, trimB, exteriorLight);
-        addQuadWithNormal(mat, normMat, consumer, eR, eRIn, sRIn, sR, outNormal,
-                0.0F, 0.4F, 0.0F, 0.6F, trimR, trimG, trimB, exteriorLight);
+        // Left rolled-back flap (main canvas + darker inner hem edge)
+        addPlanarEndQuad(mat, normMat, consumer, facing, zPlane, ridgeY,
+                0.0, topY, eaveXL, eaveYL, eaveInXL, eaveInYL, 0.0, topInY,
+                outNormal, baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+        addPlanarEndQuad(mat, normMat, consumer, facing, zPlane, ridgeY,
+                eaveXL, eaveYL, skirtXL, skirtYL, skirtInXL, skirtYL, eaveInXL, eaveInYL,
+                outNormal, baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+
+        // Stitched hem along the inner edge of the open left flap
+        addPlanarEndQuad(mat, normMat, consumer, facing, zHem, ridgeY,
+                0.0, topInY + 0.055, eaveInXL - 0.06, eaveInYL + 0.04, eaveInXL, eaveInYL, 0.0, topInY,
+                outNormal, hemR * outerShade, hemG * outerShade, hemB * outerShade, exteriorLight);
+        addPlanarEndQuad(mat, normMat, consumer, facing, zHem, ridgeY,
+                eaveInXL - 0.06, eaveInYL, skirtInXL - 0.06, skirtYL, skirtInXL, skirtYL, eaveInXL, eaveInYL,
+                outNormal, hemR * outerShade, hemG * outerShade, hemB * outerShade, exteriorLight);
+
+        // Right rolled-back flap (main canvas + darker inner hem edge)
+        addPlanarEndQuad(mat, normMat, consumer, facing, zPlane, ridgeY,
+                0.0, topY, 0.0, topInY, eaveInXR, eaveInYR, eaveXR, eaveYR,
+                outNormal, baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+        addPlanarEndQuad(mat, normMat, consumer, facing, zPlane, ridgeY,
+                eaveXR, eaveYR, eaveInXR, eaveInYR, skirtInXR, skirtYR, skirtXR, skirtYR,
+                outNormal, baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+
+        // Stitched hem along the inner edge of the open right flap
+        addPlanarEndQuad(mat, normMat, consumer, facing, zHem, ridgeY,
+                0.0, topInY + 0.055, 0.0, topInY, eaveInXR, eaveInYR, eaveInXR + 0.06, eaveInYR + 0.04,
+                outNormal, hemR * outerShade, hemG * outerShade, hemB * outerShade, exteriorLight);
+        addPlanarEndQuad(mat, normMat, consumer, facing, zHem, ridgeY,
+                eaveInXR + 0.06, eaveInYR, eaveInXR, eaveInYR, skirtInXR, skirtYR, skirtInXR + 0.06, skirtYR,
+                outNormal, hemR * outerShade, hemG * outerShade, hemB * outerShade, exteriorLight);
+    }
+
+    /**
+     * Emits a quad on a constant-Z front/rear doorway plane using exact 1:1 planar world UVs:
+     * u = lx + 2.5, v = ridgeY - ly (guarantees square 16px/block texels with zero trapezoid warp).
+     */
+    private static void addPlanarEndQuad(
+            Matrix4f mat,
+            Matrix3f normMat,
+            VertexConsumer consumer,
+            Direction facing,
+            double zPlane,
+            double ridgeY,
+            double x0, double y0,
+            double x1, double y1,
+            double x2, double y2,
+            double x3, double y3,
+            Vec3 normal,
+            float rf, float gf, float bf,
+            int packedLight
+    ) {
+        addPlanarEndQuad(mat, normMat, consumer, facing, zPlane, zPlane, ridgeY,
+                x0, y0, false, x1, y1, false, x2, y2, false, x3, y3, false,
+                normal, rf, gf, bf, packedLight);
+    }
+
+    private static void addPlanarEndQuad(
+            Matrix4f mat,
+            Matrix3f normMat,
+            VertexConsumer consumer,
+            Direction facing,
+            double zBase,
+            double zFlared,
+            double ridgeY,
+            double x0, double y0, boolean f0,
+            double x1, double y1, boolean f1,
+            double x2, double y2, boolean f2,
+            double x3, double y3, boolean f3,
+            Vec3 normal,
+            float rf, float gf, float bf,
+            int packedLight
+    ) {
+        Vec3 p0 = localToRel(facing, x0, y0, f0 ? zFlared : zBase);
+        Vec3 p1 = localToRel(facing, x1, y1, f1 ? zFlared : zBase);
+        Vec3 p2 = localToRel(facing, x2, y2, f2 ? zFlared : zBase);
+        Vec3 p3 = localToRel(facing, x3, y3, f3 ? zFlared : zBase);
+
+        addQuadExplicitUv(mat, normMat, consumer,
+                p0, (float) (x0 + 2.5), (float) (ridgeY - y0),
+                p1, (float) (x1 + 2.5), (float) (ridgeY - y1),
+                p2, (float) (x2 + 2.5), (float) (ridgeY - y2),
+                p3, (float) (x3 + 2.5), (float) (ridgeY - y3),
+                normal, rf, gf, bf, packedLight);
     }
 
     private static int sampleSafeExteriorLight(Level level, BlockPos corePos, Direction facing) {
@@ -478,13 +734,15 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
         return a + (b - a) * t;
     }
 
-    private static void addQuadWithNormal(
+    private static void addQuadExplicitUv(
             Matrix4f mat,
             Matrix3f normMat,
             VertexConsumer consumer,
-            Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3,
+            Vec3 p0, float u0, float v0,
+            Vec3 p1, float u1, float v1,
+            Vec3 p2, float u2, float v2,
+            Vec3 p3, float u3, float v3,
             Vec3 normal,
-            float u0, float u1, float v0, float v1,
             float rf, float gf, float bf,
             int packedLight
     ) {
@@ -503,9 +761,9 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
         }
 
         addVertex(consumer, mat, normMat, p0, u0, v0, packedLight, r, g, b, 255, nx, ny, nz);
-        addVertex(consumer, mat, normMat, p1, u0, v1, packedLight, r, g, b, 255, nx, ny, nz);
-        addVertex(consumer, mat, normMat, p2, u1, v1, packedLight, r, g, b, 255, nx, ny, nz);
-        addVertex(consumer, mat, normMat, p3, u1, v0, packedLight, r, g, b, 255, nx, ny, nz);
+        addVertex(consumer, mat, normMat, p1, u1, v1, packedLight, r, g, b, 255, nx, ny, nz);
+        addVertex(consumer, mat, normMat, p2, u2, v2, packedLight, r, g, b, 255, nx, ny, nz);
+        addVertex(consumer, mat, normMat, p3, u3, v3, packedLight, r, g, b, 255, nx, ny, nz);
     }
 
     private static int clampByte(float f) {

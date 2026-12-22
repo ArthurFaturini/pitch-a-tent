@@ -1186,7 +1186,8 @@ public class TentCoreBlockEntity extends BlockEntity {
 
     @Override
     public AABB getRenderBoundingBox() {
-        return TentGeometry.getRenderBoundingBox(this.worldPosition, this.facing, this.tentType);
+        // Covers the full rotated 5x4x3 tent footprint plus 1-block frustum margin on all sides.
+        return TentGeometry.getRenderBoundingBox(this.worldPosition, this.facing, this.tentType).inflate(1.0);
     }
 
     @Override
