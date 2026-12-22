@@ -1,10 +1,13 @@
 package com.pitchatent.registry;
 
 import com.pitchatent.PitchATentMod;
+import com.pitchatent.item.CanvasTarpItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
@@ -22,6 +25,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TENT_STAKE.get());
                         output.accept(ModItems.TENT_POLE.get());
                         output.accept(ModItems.CANVAS_TARP.get());
+                        for (DyeColor color : DyeColor.values()) {
+                            output.accept(CanvasTarpItem.setColor(new ItemStack(ModItems.CANVAS_TARP.get()), color));
+                        }
                     })
                     .build());
 

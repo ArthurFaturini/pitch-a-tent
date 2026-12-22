@@ -1,6 +1,7 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "pitchatent:canvas_tarp_crafting",
   "category": "misc",
+  "group": "pitchatent:canvas_tarp",
   "pattern": [
     "WWW",
     "SWS"

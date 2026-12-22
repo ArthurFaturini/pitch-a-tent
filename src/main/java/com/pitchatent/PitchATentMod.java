@@ -1,13 +1,23 @@
 package com.pitchatent;
 
 import com.mojang.logging.LogUtils;
+import com.pitchatent.item.CanvasTarpItem;
 import com.pitchatent.registry.ModBlockEntities;
 import com.pitchatent.registry.ModBlocks;
 import com.pitchatent.registry.ModCreativeTabs;
 import com.pitchatent.registry.ModItems;
+import com.pitchatent.registry.ModRecipeSerializers;
+import net.minecraft.core.cauldron.CauldronInteraction;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
@@ -22,8 +32,38 @@ public class PitchATentMod {
         ModBlocks.BLOCKS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        ModRecipeSerializers.RECIPE_SERIALIZERS.register(modEventBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
 
+        modEventBus.addListener(this::commonSetup);
+
         context.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+    }
+
+    private void commonSetup(final FMLCommonSetupEvent event) {
+        event.enqueueWork(PitchATentMod::registerCauldronInteractions);
+    }
+
+    private static void registerCauldronInteractions() {
+        CauldronInteraction.WATER.put(ModItems.CANVAS_TARP.get(), (state, level, pos, player, hand, stack) -> {
+            if (CanvasTarpItem.getColor(stack) == null) {
+                return InteractionResult.PASS;
+            }
+            if (!level.isClientSide) {
+                if (stack.getCount() == 1) {
+                    CanvasTarpItem.setColor(stack, null);
+                } else {
+                    ItemStack washed = CanvasTarpItem.setColor(stack.copyWithCount(1), null);
+                    stack.shrink(1);
+                    if (!player.getInventory().add(washed) && !washed.isEmpty()) {
+                        player.drop(washed, false);
+                    }
+                }
+                player.awardStat(Stats.CLEAN_ARMOR);
+                LayeredCauldronBlock.lowerFillLevel(state, level, pos);
+                level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.7F, 1.15F);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        });
     }
 }
