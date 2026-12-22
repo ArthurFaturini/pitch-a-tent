@@ -22,6 +22,7 @@ public enum TentType implements StringRepresentable {
             0, 3,
             buildExpeditionCorners(),
             buildExpeditionPoles(),
+            buildExpeditionCanvas(),
             buildExpeditionGroundSupport(),
             buildExpeditionClearance()
     );
@@ -35,6 +36,7 @@ public enum TentType implements StringRepresentable {
     private final int maxZ;
     private final Map<TentCorner, Vec3i> cornerOffsets;
     private final Map<TentPoleSlot, Vec3i> poleSlotOffsets;
+    private final Map<TentCanvasPart, Vec3i> canvasPartOffsets;
     private final List<Vec3i> groundSupportOffsets;
     private final List<Vec3i> clearanceOffsets;
 
@@ -45,6 +47,7 @@ public enum TentType implements StringRepresentable {
             int minZ, int maxZ,
             Map<TentCorner, Vec3i> cornerOffsets,
             Map<TentPoleSlot, Vec3i> poleSlotOffsets,
+            Map<TentCanvasPart, Vec3i> canvasPartOffsets,
             List<Vec3i> groundSupportOffsets,
             List<Vec3i> clearanceOffsets
     ) {
@@ -57,6 +60,7 @@ public enum TentType implements StringRepresentable {
         this.maxZ = maxZ;
         this.cornerOffsets = Collections.unmodifiableMap(cornerOffsets);
         this.poleSlotOffsets = Collections.unmodifiableMap(poleSlotOffsets);
+        this.canvasPartOffsets = Collections.unmodifiableMap(canvasPartOffsets);
         this.groundSupportOffsets = Collections.unmodifiableList(groundSupportOffsets);
         this.clearanceOffsets = Collections.unmodifiableList(clearanceOffsets);
     }
@@ -116,6 +120,32 @@ public enum TentType implements StringRepresentable {
                 : this.poleSlotOffsets.get(TentPoleSlot.BACK_TOP);
     }
 
+    public Vec3i getCanvasOffset(TentCanvasPart part) {
+        return this.canvasPartOffsets.get(part);
+    }
+
+    public Map<TentCanvasPart, Vec3i> getCanvasPartOffsets() {
+        return this.canvasPartOffsets;
+    }
+
+    public Vec3i getAnchorBlockOffset(TentAnchorNode node) {
+        return switch (node) {
+            case POLE_FRONT -> getPoleTopOffset(TentPoleEnd.FRONT);
+            case POLE_BACK -> getPoleTopOffset(TentPoleEnd.BACK);
+            case STAKE_FL -> getCornerOffset(TentCorner.FL);
+            case STAKE_FR -> getCornerOffset(TentCorner.FR);
+            case STAKE_BL -> getCornerOffset(TentCorner.BL);
+            case STAKE_BR -> getCornerOffset(TentCorner.BR);
+        };
+    }
+
+    public double getAnchorLocalY(TentAnchorNode node) {
+        return switch (node) {
+            case POLE_FRONT, POLE_BACK -> 0.75; // Iron ferrule ring on hammered pole top (12/16)
+            case STAKE_FL, STAKE_FR, STAKE_BL, STAKE_BR -> 0.36; // Collar below hammered stake head
+        };
+    }
+
     public List<Vec3i> getGroundSupportOffsets() {
         return this.groundSupportOffsets;
     }
@@ -147,6 +177,33 @@ public enum TentType implements StringRepresentable {
         map.put(TentPoleSlot.FRONT_TOP, new Vec3i(0, 1, 0));
         map.put(TentPoleSlot.BACK_BASE, new Vec3i(0, 0, 3));
         map.put(TentPoleSlot.BACK_TOP, new Vec3i(0, 1, 3));
+        return map;
+    }
+
+    private static Map<TentCanvasPart, Vec3i> buildExpeditionCanvas() {
+        EnumMap<TentCanvasPart, Vec3i> map = new EnumMap<>(TentCanvasPart.class);
+        map.put(TentCanvasPart.WALL_L1, new Vec3i(-2, 0, 1));
+        map.put(TentCanvasPart.WALL_L2, new Vec3i(-2, 0, 2));
+        map.put(TentCanvasPart.WALL_R1, new Vec3i(2, 0, 1));
+        map.put(TentCanvasPart.WALL_R2, new Vec3i(2, 0, 2));
+
+        map.put(TentCanvasPart.BACK_L, new Vec3i(-1, 0, 3));
+        map.put(TentCanvasPart.BACK_R, new Vec3i(1, 0, 3));
+
+        map.put(TentCanvasPart.ROOF_L0, new Vec3i(-1, 1, 0));
+        map.put(TentCanvasPart.ROOF_L1, new Vec3i(-1, 1, 1));
+        map.put(TentCanvasPart.ROOF_L2, new Vec3i(-1, 1, 2));
+        map.put(TentCanvasPart.ROOF_L3, new Vec3i(-1, 1, 3));
+
+        map.put(TentCanvasPart.ROOF_R0, new Vec3i(1, 1, 0));
+        map.put(TentCanvasPart.ROOF_R1, new Vec3i(1, 1, 1));
+        map.put(TentCanvasPart.ROOF_R2, new Vec3i(1, 1, 2));
+        map.put(TentCanvasPart.ROOF_R3, new Vec3i(1, 1, 3));
+
+        map.put(TentCanvasPart.RIDGE_0, new Vec3i(0, 2, 0));
+        map.put(TentCanvasPart.RIDGE_1, new Vec3i(0, 2, 1));
+        map.put(TentCanvasPart.RIDGE_2, new Vec3i(0, 2, 2));
+        map.put(TentCanvasPart.RIDGE_3, new Vec3i(0, 2, 3));
         return map;
     }
 

@@ -6,6 +6,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -56,6 +57,24 @@ public final class TentGeometry {
 
     public static BlockPos getPoleTopPos(BlockPos corePos, Direction facing, TentType type, TentPoleEnd end) {
         return toWorldPos(corePos, facing, type.getPoleTopOffset(end));
+    }
+
+    public static BlockPos getCanvasPos(BlockPos corePos, Direction facing, TentType type, TentCanvasPart part) {
+        return toWorldPos(corePos, facing, type.getCanvasOffset(part));
+    }
+
+    public static Vec3 getAnchorWorldPos(BlockPos corePos, Direction facing, TentType type, TentAnchorNode node) {
+        BlockPos blockPos = toWorldPos(corePos, facing, type.getAnchorBlockOffset(node));
+        return new Vec3(
+                blockPos.getX() + 0.5,
+                blockPos.getY() + type.getAnchorLocalY(node),
+                blockPos.getZ() + 0.5
+        );
+    }
+
+    public static Vec3 getAnchorCoreRelativePos(BlockPos corePos, Direction facing, TentType type, TentAnchorNode node) {
+        Vec3 world = getAnchorWorldPos(corePos, facing, type, node);
+        return world.subtract(corePos.getX(), corePos.getY(), corePos.getZ());
     }
 
     public static AABB getRenderBoundingBox(BlockPos corePos, Direction facing, TentType type) {
