@@ -1,25 +1,33 @@
 package com.pitchatent.blockentity;
 
+import com.pitchatent.block.TentCanvasBlock;
 import com.pitchatent.block.TentCoreBlock;
 import com.pitchatent.block.TentPoleBlock;
 import com.pitchatent.block.TentStakeBlock;
 import com.pitchatent.item.CampingHammerItem;
+import com.pitchatent.item.CanvasTarpItem;
 import com.pitchatent.item.TentPoleItem;
 import com.pitchatent.item.TentStakeItem;
 import com.pitchatent.registry.ModBlockEntities;
 import com.pitchatent.registry.ModBlocks;
 import com.pitchatent.registry.ModItems;
 import com.pitchatent.tent.PoleStage;
+import com.pitchatent.tent.RopeSessionManager;
 import com.pitchatent.tent.StakeStage;
+import com.pitchatent.tent.TentAnchorNode;
+import com.pitchatent.tent.TentCanvasPart;
 import com.pitchatent.tent.TentCorner;
 import com.pitchatent.tent.TentGeometry;
 import com.pitchatent.tent.TentPoleEnd;
 import com.pitchatent.tent.TentPoleSlot;
+import com.pitchatent.tent.TentRopeEdge;
+import com.pitchatent.tent.TentRopeHelper;
 import com.pitchatent.tent.TentStage;
 import com.pitchatent.tent.TentType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -43,15 +51,20 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Single source of truth for a pitched (or in-progress) tent structure.
  * Lives at local (0, 0, 0) (front pole base) and coordinates all stakes, poles,
- * ropes (Phase 1B), canvas (Phase 1B), NBT persistence, and safe disassembly.
+ * ropes, canvas, NBT persistence, client sync, and safe disassembly.
  */
 public class TentCoreBlockEntity extends BlockEntity {
     private static final String TAG_TENT_TYPE = "TentType";
@@ -62,6 +75,10 @@ public class TentCoreBlockEntity extends BlockEntity {
     private static final String TAG_ROPES_MASK = "RopesMask";
     private static final String TAG_ROPE_ITEMS = "RopeItems";
     private static final String TAG_HAS_TARP = "HasTarp";
+    private static final String TAG_ACTIVE_ROPE_ANCHORS = "ActiveRopeAnchors";
+
+    private static final DustParticleOptions ERROR_PARTICLE =
+            new DustParticleOptions(new Vector3f(1.0F, 0.22F, 0.22F), 1.3F);
 
     private TentType tentType = TentType.EXPEDITION_A_FRAME;
     private Direction facing = Direction.NORTH;
@@ -71,6 +88,12 @@ public class TentCoreBlockEntity extends BlockEntity {
     private byte ropesMask = 0;
     private final List<ItemStack> ropeItems = new ArrayList<>();
     private boolean hasTarp = false;
+
+    /**
+     * Transient map of players currently stretching a rope from an anchor on this tent.
+     * Synced via getUpdateTag() for TentCoreRenderer, intentionally not persisted to disk.
+     */
+    private final Map<UUID, TentAnchorNode> activeRopeAnchors = new HashMap<>();
 
     /**
      * Re-entrancy guard preventing duplicate item drops when removing multiblock parts.
@@ -150,12 +173,39 @@ public class TentCoreBlockEntity extends BlockEntity {
         return this.ropesMask;
     }
 
+    public boolean hasRope(TentRopeEdge edge) {
+        return (this.ropesMask & edge.getBitMask()) != 0;
+    }
+
+    public int countRopes() {
+        return Integer.bitCount(this.ropesMask & 0xFF);
+    }
+
     public boolean hasTarp() {
         return this.hasTarp;
     }
 
     public boolean isDisassembling() {
         return this.isDisassembling;
+    }
+
+    public Map<UUID, TentAnchorNode> getActiveRopeAnchors() {
+        return Collections.unmodifiableMap(this.activeRopeAnchors);
+    }
+
+    public boolean hasActiveRopeAnchors() {
+        return !this.activeRopeAnchors.isEmpty();
+    }
+
+    public void setActiveRopeAnchor(UUID playerId, TentAnchorNode node) {
+        this.activeRopeAnchors.put(playerId, node);
+        syncToClient();
+    }
+
+    public void clearActiveRopeAnchor(UUID playerId) {
+        if (this.activeRopeAnchors.remove(playerId) != null) {
+            syncToClient();
+        }
     }
 
     public InteractionResult handleStakeInteract(TentCorner corner, Player player, InteractionHand hand, ItemStack stack) {
@@ -209,6 +259,29 @@ public class TentCoreBlockEntity extends BlockEntity {
             }
             if (!this.level.isClientSide) {
                 player.displayClientMessage(Component.translatable("message.pitchatent.need_hammer_stake"), true);
+            }
+            return InteractionResult.sidedSuccess(this.level.isClientSide);
+        }
+
+        if (current == StakeStage.HAMMERED) {
+            if (this.stage == TentStage.ROPES) {
+                return handleRopeInteract(TentAnchorNode.fromCorner(corner), player, hand, stack);
+            }
+            if (this.stage == TentStage.TARP_DRAPE) {
+                return handleTarpApply(player, hand, stack);
+            }
+        }
+
+        if (current == StakeStage.TARP_LOOSE && this.stage == TentStage.TARP_TENSION) {
+            return handleCornerTension(corner, player);
+        }
+
+        if (current == StakeStage.TARP_TIGHT && this.stage == TentStage.TARP_TENSION) {
+            if (!this.level.isClientSide) {
+                player.displayClientMessage(
+                        Component.translatable("message.pitchatent.corner_already_tight", countTightenedCorners(), 4),
+                        true
+                );
             }
             return InteractionResult.sidedSuccess(this.level.isClientSide);
         }
@@ -280,7 +353,245 @@ public class TentCoreBlockEntity extends BlockEntity {
             return InteractionResult.sidedSuccess(this.level.isClientSide);
         }
 
+        if (current == PoleStage.HAMMERED) {
+            if (this.stage == TentStage.ROPES) {
+                return handleRopeInteract(TentAnchorNode.fromPoleEnd(end), player, hand, stack);
+            }
+            if (this.stage == TentStage.TARP_DRAPE) {
+                return handleTarpApply(player, hand, stack);
+            }
+            if (this.stage == TentStage.TARP_TENSION) {
+                if (!this.level.isClientSide) {
+                    player.displayClientMessage(
+                            Component.translatable("message.pitchatent.tarp_need_tension", countTightenedCorners(), 4),
+                            true
+                    );
+                }
+                return InteractionResult.sidedSuccess(this.level.isClientSide);
+            }
+        }
+
         return InteractionResult.PASS;
+    }
+
+    private InteractionResult handleRopeInteract(TentAnchorNode clickedNode, Player player, InteractionHand hand, ItemStack stack) {
+        if (this.level == null) {
+            return InteractionResult.PASS;
+        }
+
+        if (!TentRopeHelper.isValidRope(stack)) {
+            if (!this.level.isClientSide) {
+                player.displayClientMessage(
+                        Component.translatable("message.pitchatent.need_rope", countRopes(), TentRopeEdge.TOTAL_EDGES),
+                        true
+                );
+            }
+            return InteractionResult.sidedSuccess(this.level.isClientSide);
+        }
+
+        if (this.level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+
+        RopeSessionManager.ActiveRopeSession session = RopeSessionManager.getSession(player);
+        BlockPos anchorBlockPos = TentGeometry.toWorldPos(
+                this.worldPosition,
+                this.facing,
+                this.tentType.getAnchorBlockOffset(clickedNode)
+        );
+
+        // Start a new rope link
+        if (session == null) {
+            if (!hasUntiedEdgeTouching(clickedNode)) {
+                player.displayClientMessage(Component.translatable("message.pitchatent.rope_node_full"), true);
+                return InteractionResult.CONSUME;
+            }
+            RopeSessionManager.startSession(player, this.level, this, clickedNode);
+            this.level.playSound(null, anchorBlockPos, SoundEvents.LEASH_KNOT_PLACE, SoundSource.BLOCKS, 0.7F, 1.15F);
+            player.displayClientMessage(Component.translatable("message.pitchatent.rope_started"), true);
+            return InteractionResult.CONSUME;
+        }
+
+        // Validate same dimension and same tent
+        if (!session.dimension().equals(this.level.dimension()) || !session.corePos().equals(this.worldPosition)) {
+            player.displayClientMessage(Component.translatable("message.pitchatent.rope_wrong_tent"), true);
+            this.level.playSound(null, anchorBlockPos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.5F, 0.65F);
+            return InteractionResult.CONSUME;
+        }
+
+        // Clicking same node cancels current rope link
+        if (session.startNode() == clickedNode) {
+            RopeSessionManager.clearSession(player, this.level, true);
+            this.level.playSound(null, anchorBlockPos, SoundEvents.LEASH_KNOT_BREAK, SoundSource.BLOCKS, 0.5F, 1.1F);
+            return InteractionResult.CONSUME;
+        }
+
+        // Validate edge between startNode and clickedNode
+        TentRopeEdge edge = TentRopeEdge.between(session.startNode(), clickedNode);
+        if (edge == null) {
+            player.displayClientMessage(Component.translatable("message.pitchatent.rope_invalid_pair"), true);
+            this.level.playSound(null, anchorBlockPos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.5F, 0.65F);
+            return InteractionResult.CONSUME;
+        }
+
+        if (hasRope(edge)) {
+            player.displayClientMessage(Component.translatable("message.pitchatent.rope_already_tied"), true);
+            RopeSessionManager.clearSession(player, this.level, false);
+            return InteractionResult.CONSUME;
+        }
+
+        // Tie the rope and record the exact ItemStack consumed
+        ItemStack consumed = stack.copyWithCount(1);
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+
+        this.ropesMask |= edge.getBitMask();
+        this.ropeItems.add(consumed);
+        RopeSessionManager.clearSession(player, this.level, false);
+
+        this.level.playSound(null, anchorBlockPos, SoundEvents.LEASH_KNOT_PLACE, SoundSource.BLOCKS, 0.9F, 0.92F);
+
+        int tiedCount = countRopes();
+        if (tiedCount >= TentRopeEdge.TOTAL_EDGES) {
+            this.stage = TentStage.TARP_DRAPE;
+            this.level.playSound(null, this.worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.45F, 1.25F);
+            player.displayClientMessage(Component.translatable("message.pitchatent.ropes_complete_apply_tarp"), true);
+        } else {
+            player.displayClientMessage(
+                    Component.translatable("message.pitchatent.rope_tied", tiedCount, TentRopeEdge.TOTAL_EDGES),
+                    true
+            );
+        }
+
+        syncToClient();
+        return InteractionResult.CONSUME;
+    }
+
+    private boolean hasUntiedEdgeTouching(TentAnchorNode node) {
+        for (TentRopeEdge edge : TentRopeEdge.values()) {
+            if (edge.touches(node) && !hasRope(edge)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private InteractionResult handleTarpApply(Player player, InteractionHand hand, ItemStack stack) {
+        if (this.level == null) {
+            return InteractionResult.PASS;
+        }
+
+        if (!(stack.getItem() instanceof CanvasTarpItem)) {
+            if (!this.level.isClientSide) {
+                player.displayClientMessage(Component.translatable("message.pitchatent.need_tarp"), true);
+            }
+            return InteractionResult.sidedSuccess(this.level.isClientSide);
+        }
+
+        if (this.level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+
+        // Verify all canvas cells are clear (do not overwrite player-placed blocks)
+        for (TentCanvasPart part : TentCanvasPart.values()) {
+            BlockPos partPos = TentGeometry.getCanvasPos(this.worldPosition, this.facing, this.tentType, part);
+            BlockState existing = this.level.getBlockState(partPos);
+            if (!existing.canBeReplaced() && !(existing.getBlock() instanceof TentCanvasBlock)) {
+                player.displayClientMessage(Component.translatable("message.pitchatent.tarp_obstructed"), true);
+                this.level.playSound(null, partPos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.5F, 0.65F);
+                if (this.level instanceof ServerLevel serverLevel) {
+                    serverLevel.sendParticles(
+                            ERROR_PARTICLE,
+                            partPos.getX() + 0.5,
+                            partPos.getY() + 0.5,
+                            partPos.getZ() + 0.5,
+                            12,
+                            0.25,
+                            0.25,
+                            0.25,
+                            0.01
+                    );
+                }
+                return InteractionResult.FAIL;
+            }
+        }
+
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+
+        this.hasTarp = true;
+        this.stage = TentStage.TARP_TENSION;
+
+        placeOrUpdateAllCanvas(false);
+        for (TentCorner corner : TentCorner.values()) {
+            setStakeStageInternal(corner, StakeStage.TARP_LOOSE);
+        }
+
+        this.level.playSound(null, this.worldPosition, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 1.0F, 0.85F);
+        player.displayClientMessage(Component.translatable("message.pitchatent.tarp_draped"), true);
+        syncToClient();
+        return InteractionResult.CONSUME;
+    }
+
+    private InteractionResult handleCornerTension(TentCorner corner, Player player) {
+        if (this.level == null) {
+            return InteractionResult.PASS;
+        }
+        if (this.level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+
+        setStakeStageInternal(corner, StakeStage.TARP_TIGHT);
+        BlockPos cornerPos = TentGeometry.getCornerPos(this.worldPosition, this.facing, this.tentType, corner);
+        this.level.playSound(null, cornerPos, SoundEvents.WOOL_STEP, SoundSource.BLOCKS, 0.9F, 1.1F);
+        this.level.playSound(null, cornerPos, SoundEvents.LEASH_KNOT_PLACE, SoundSource.BLOCKS, 0.7F, 1.05F);
+
+        if (this.level instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(
+                    ParticleTypes.CLOUD,
+                    cornerPos.getX() + 0.5,
+                    cornerPos.getY() + 0.35,
+                    cornerPos.getZ() + 0.5,
+                    6,
+                    0.15,
+                    0.1,
+                    0.15,
+                    0.02
+            );
+        }
+
+        int tight = countTightenedCorners();
+        if (tight >= 4) {
+            this.stage = TentStage.COMPLETE;
+            placeOrUpdateAllCanvas(true);
+            this.level.playSound(null, this.worldPosition, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.9F, 1.05F);
+            this.level.playSound(null, this.worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.5F, 1.3F);
+            player.displayClientMessage(Component.translatable("message.pitchatent.tent_complete"), true);
+        } else {
+            player.displayClientMessage(
+                    Component.translatable("message.pitchatent.corner_tightened", tight, 4),
+                    true
+            );
+        }
+
+        syncToClient();
+        return InteractionResult.CONSUME;
+    }
+
+    private void placeOrUpdateAllCanvas(boolean tensioned) {
+        if (this.level == null) {
+            return;
+        }
+        for (TentCanvasPart part : TentCanvasPart.values()) {
+            BlockPos pos = TentGeometry.getCanvasPos(this.worldPosition, this.facing, this.tentType, part);
+            BlockState canvasState = ModBlocks.TENT_CANVAS.get().defaultBlockState()
+                    .setValue(TentCanvasBlock.FACING, this.facing)
+                    .setValue(TentCanvasBlock.PART, part)
+                    .setValue(TentCanvasBlock.TENSIONED, tensioned);
+            this.level.setBlock(pos, canvasState, Block.UPDATE_ALL);
+        }
     }
 
     private void advanceToPolesStage(Player player) {
@@ -296,6 +607,11 @@ public class TentCoreBlockEntity extends BlockEntity {
     }
 
     private void setStakeStage(TentCorner corner, StakeStage newStage) {
+        setStakeStageInternal(corner, newStage);
+        syncToClient();
+    }
+
+    private void setStakeStageInternal(TentCorner corner, StakeStage newStage) {
         this.stakes[corner.getIndex()] = newStage;
         if (this.level != null) {
             BlockPos cornerPos = TentGeometry.getCornerPos(this.worldPosition, this.facing, this.tentType, corner);
@@ -305,7 +621,6 @@ public class TentCoreBlockEntity extends BlockEntity {
                     .setValue(TentStakeBlock.STAGE, newStage);
             this.level.setBlock(cornerPos, stakeState, Block.UPDATE_ALL);
         }
-        syncToClient();
     }
 
     private void setPoleStage(TentPoleEnd end, PoleStage newStage) {
@@ -403,17 +718,20 @@ public class TentCoreBlockEntity extends BlockEntity {
 
     /**
      * Clean Shift + Right-Click disassembly returning invested items directly to the player
-     * (or dropping at their feet if inventory is full). In Creative, avoids flooding inventory
-     * while still confirming exact dismantled counts in the ActionBar.
+     * (or dropping at their feet if inventory is full).
      */
     public void disassemble(Player player) {
         if (this.isDisassembling || this.level == null || this.level.isClientSide) {
             return;
         }
         this.isDisassembling = true;
+        RopeSessionManager.clearSessionsForTent(this.level, this.worldPosition);
+        this.activeRopeAnchors.clear();
 
         int stakeCount = countPlacedStakes();
         int poleCount = countPlacedPoles();
+        int ropeCount = this.ropeItems.size();
+        int tarpCount = this.hasTarp ? 1 : 0;
         List<ItemStack> itemsToReturn = collectAndClearInvestedItems();
 
         removeAllTentBlocks();
@@ -426,7 +744,7 @@ public class TentCoreBlockEntity extends BlockEntity {
 
         this.level.playSound(null, player.blockPosition(), SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 0.85F, 0.9F);
         player.displayClientMessage(
-                Component.translatable("message.pitchatent.tent_disassembled", stakeCount, poleCount),
+                Component.translatable("message.pitchatent.tent_disassembled_full", stakeCount, poleCount, ropeCount, tarpCount),
                 true
         );
     }
@@ -439,6 +757,8 @@ public class TentCoreBlockEntity extends BlockEntity {
             return;
         }
         this.isDisassembling = true;
+        RopeSessionManager.clearSessionsForTent(this.level, this.worldPosition);
+        this.activeRopeAnchors.clear();
 
         List<ItemStack> itemsToDrop = collectAndClearInvestedItems();
         removeAllTentBlocks();
@@ -492,6 +812,13 @@ public class TentCoreBlockEntity extends BlockEntity {
             return;
         }
 
+        for (TentCanvasPart part : TentCanvasPart.values()) {
+            BlockPos pos = TentGeometry.getCanvasPos(this.worldPosition, this.facing, this.tentType, part);
+            if (this.level.getBlockState(pos).getBlock() instanceof TentCanvasBlock) {
+                this.level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        }
+
         for (TentCorner corner : TentCorner.values()) {
             BlockPos pos = TentGeometry.getCornerPos(this.worldPosition, this.facing, this.tentType, corner);
             if (this.level.getBlockState(pos).getBlock() instanceof TentStakeBlock) {
@@ -525,6 +852,16 @@ public class TentCoreBlockEntity extends BlockEntity {
         int count = 0;
         for (StakeStage s : this.stakes) {
             if (s.isHammeredOrBeyond()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public int countTightenedCorners() {
+        int count = 0;
+        for (StakeStage s : this.stakes) {
+            if (s == StakeStage.TARP_TIGHT) {
                 count++;
             }
         }
@@ -629,11 +966,34 @@ public class TentCoreBlockEntity extends BlockEntity {
         }
 
         this.hasTarp = tag.getBoolean(TAG_HAS_TARP);
+
+        this.activeRopeAnchors.clear();
+        if (tag.contains(TAG_ACTIVE_ROPE_ANCHORS, Tag.TAG_COMPOUND)) {
+            CompoundTag anchorsTag = tag.getCompound(TAG_ACTIVE_ROPE_ANCHORS);
+            for (String key : anchorsTag.getAllKeys()) {
+                try {
+                    UUID uuid = UUID.fromString(key);
+                    TentAnchorNode node = TentAnchorNode.fromSerializedName(anchorsTag.getString(key));
+                    if (node != null) {
+                        this.activeRopeAnchors.put(uuid, node);
+                    }
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
     }
 
     @Override
     public CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
+        CompoundTag tag = saveWithoutMetadata();
+        if (!this.activeRopeAnchors.isEmpty()) {
+            CompoundTag anchorsTag = new CompoundTag();
+            for (Map.Entry<UUID, TentAnchorNode> entry : this.activeRopeAnchors.entrySet()) {
+                anchorsTag.putString(entry.getKey().toString(), entry.getValue().getSerializedName());
+            }
+            tag.put(TAG_ACTIVE_ROPE_ANCHORS, anchorsTag);
+        }
+        return tag;
     }
 
     @Nullable

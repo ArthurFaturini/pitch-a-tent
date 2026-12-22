@@ -1,6 +1,7 @@
 package com.pitchatent.registry;
 
 import com.pitchatent.PitchATentMod;
+import com.pitchatent.block.TentCanvasBlock;
 import com.pitchatent.block.TentCoreBlock;
 import com.pitchatent.block.TentPoleBlock;
 import com.pitchatent.block.TentStakeBlock;
@@ -27,11 +28,24 @@ public final class ModBlocks {
     public static final RegistryObject<Block> TENT_POLE = BLOCKS.register("tent_pole",
             () -> new TentPoleBlock(TentType.EXPEDITION_A_FRAME, structuralProperties()));
 
+    public static final RegistryObject<Block> TENT_CANVAS = BLOCKS.register("tent_canvas",
+            () -> new TentCanvasBlock(TentType.EXPEDITION_A_FRAME, canvasProperties()));
+
     private static BlockBehaviour.Properties structuralProperties() {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
                 .strength(1.0F)
                 .sound(SoundType.WOOD)
+                .noOcclusion()
+                .noLootTable()
+                .pushReaction(PushReaction.BLOCK);
+    }
+
+    private static BlockBehaviour.Properties canvasProperties() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_GREEN)
+                .strength(0.6F)
+                .sound(SoundType.WOOL)
                 .noOcclusion()
                 .noLootTable()
                 .pushReaction(PushReaction.BLOCK);
