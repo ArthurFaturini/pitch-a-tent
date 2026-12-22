@@ -3,13 +3,13 @@
     "wood": "pitchatent:block/stake_wood",
     "head": "pitchatent:block/stake_head",
     "soil": "pitchatent:block/soil_ring",
-    "canvas": "pitchatent:block/canvas_tight",
-    "particle": "pitchatent:block/canvas_tight"
+    "rope": "pitchatent:block/rope",
+    "particle": "pitchatent:block/stake_wood"
   },
   "elements": [
     {
-      "from": [5, 0, 5],
-      "to": [11, 1, 11],
+      "from": [6.5, 0.0, 6.5],
+      "to": [9.5, 0.65, 9.5],
       "faces": {
         "north": { "texture": "#soil" },
         "east": { "texture": "#soil" },
@@ -20,29 +20,34 @@
       }
     },
     {
-      "from": [5, 1, 5],
-      "to": [11, 4.5, 11],
-      "faces": {
-        "north": { "texture": "#canvas" },
-        "east": { "texture": "#canvas" },
-        "south": { "texture": "#canvas" },
-        "west": { "texture": "#canvas" },
-        "up": { "texture": "#canvas" }
-      }
-    },
-    {
-      "from": [6, 4.5, 6],
-      "to": [10, 5, 10],
+      "from": [7.1, 0.0, 7.1],
+      "to": [8.9, 4.0, 8.9],
+      "rotation": { "origin": [8.0, 0.0, 8.0], "axis": "z", "angle": 22.5 },
       "faces": {
         "north": { "texture": "#wood" },
         "east": { "texture": "#wood" },
         "south": { "texture": "#wood" },
-        "west": { "texture": "#wood" }
+        "west": { "texture": "#wood" },
+        "down": { "texture": "#wood" }
       }
     },
     {
-      "from": [5.5, 5, 5.5],
-      "to": [10.5, 7, 10.5],
+      "from": [6.85, 3.0, 6.85],
+      "to": [9.15, 3.9, 9.15],
+      "rotation": { "origin": [8.0, 0.0, 8.0], "axis": "z", "angle": 22.5 },
+      "faces": {
+        "north": { "texture": "#rope" },
+        "east": { "texture": "#rope" },
+        "south": { "texture": "#rope" },
+        "west": { "texture": "#rope" },
+        "up": { "texture": "#rope" },
+        "down": { "texture": "#rope" }
+      }
+    },
+    {
+      "from": [7.0, 4.0, 7.0],
+      "to": [9.0, 5.2, 9.0],
+      "rotation": { "origin": [8.0, 0.0, 8.0], "axis": "z", "angle": 22.5 },
       "faces": {
         "north": { "texture": "#head" },
         "east": { "texture": "#head" },

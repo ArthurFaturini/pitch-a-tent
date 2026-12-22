@@ -1,9 +1,39 @@
 {
   "multipart": [
-    { "when": { "stage": "marker" }, "apply": { "model": "pitchatent:block/stake_marker" } },
-    { "when": { "stage": "loose" }, "apply": { "model": "pitchatent:block/stake_loose" } },
-    { "when": { "stage": "hammered" }, "apply": { "model": "pitchatent:block/stake_hammered" } },
-    { "when": { "stage": "tarp_loose" }, "apply": { "model": "pitchatent:block/stake_tarp_loose" } },
-    { "when": { "stage": "tarp_tight" }, "apply": { "model": "pitchatent:block/stake_tarp_tight" } }
+    { "when": { "corner": "fl|bl", "facing": "north", "stage": "marker" }, "apply": { "model": "pitchatent:block/stake_marker", "y": 0 } },
+    { "when": { "corner": "fl|bl", "facing": "east",  "stage": "marker" }, "apply": { "model": "pitchatent:block/stake_marker", "y": 90 } },
+    { "when": { "corner": "fl|bl", "facing": "south", "stage": "marker" }, "apply": { "model": "pitchatent:block/stake_marker", "y": 180 } },
+    { "when": { "corner": "fl|bl", "facing": "west",  "stage": "marker" }, "apply": { "model": "pitchatent:block/stake_marker", "y": 270 } },
+    { "when": { "corner": "fr|br", "facing": "north", "stage": "marker" }, "apply": { "model": "pitchatent:block/stake_marker", "y": 180 } },
+    { "when": { "corner": "fr|br", "facing": "east",  "stage": "marker" }, "apply": { "model": "pitchatent:block/stake_marker", "y": 270 } },
+    { "when": { "corner": "fr|br", "facing": "south", "stage": "marker" }, "apply": { "model": "pitchatent:block/stake_marker", "y": 0 } },
+    { "when": { "corner": "fr|br", "facing": "west",  "stage": "marker" }, "apply": { "model": "pitchatent:block/stake_marker", "y": 90 } },
+
+    { "when": { "corner": "fl|bl", "facing": "north", "stage": "loose" }, "apply": { "model": "pitchatent:block/stake_loose", "y": 0 } },
+    { "when": { "corner": "fl|bl", "facing": "east",  "stage": "loose" }, "apply": { "model": "pitchatent:block/stake_loose", "y": 90 } },
+    { "when": { "corner": "fl|bl", "facing": "south", "stage": "loose" }, "apply": { "model": "pitchatent:block/stake_loose", "y": 180 } },
+    { "when": { "corner": "fl|bl", "facing": "west",  "stage": "loose" }, "apply": { "model": "pitchatent:block/stake_loose", "y": 270 } },
+    { "when": { "corner": "fr|br", "facing": "north", "stage": "loose" }, "apply": { "model": "pitchatent:block/stake_loose", "y": 180 } },
+    { "when": { "corner": "fr|br", "facing": "east",  "stage": "loose" }, "apply": { "model": "pitchatent:block/stake_loose", "y": 270 } },
+    { "when": { "corner": "fr|br", "facing": "south", "stage": "loose" }, "apply": { "model": "pitchatent:block/stake_loose", "y": 0 } },
+    { "when": { "corner": "fr|br", "facing": "west",  "stage": "loose" }, "apply": { "model": "pitchatent:block/stake_loose", "y": 90 } },
+
+    { "when": { "corner": "fl|bl", "facing": "north", "stage": "hammered|tarp_loose" }, "apply": { "model": "pitchatent:block/stake_hammered", "y": 0 } },
+    { "when": { "corner": "fl|bl", "facing": "east",  "stage": "hammered|tarp_loose" }, "apply": { "model": "pitchatent:block/stake_hammered", "y": 90 } },
+    { "when": { "corner": "fl|bl", "facing": "south", "stage": "hammered|tarp_loose" }, "apply": { "model": "pitchatent:block/stake_hammered", "y": 180 } },
+    { "when": { "corner": "fl|bl", "facing": "west",  "stage": "hammered|tarp_loose" }, "apply": { "model": "pitchatent:block/stake_hammered", "y": 270 } },
+    { "when": { "corner": "fr|br", "facing": "north", "stage": "hammered|tarp_loose" }, "apply": { "model": "pitchatent:block/stake_hammered", "y": 180 } },
+    { "when": { "corner": "fr|br", "facing": "east",  "stage": "hammered|tarp_loose" }, "apply": { "model": "pitchatent:block/stake_hammered", "y": 270 } },
+    { "when": { "corner": "fr|br", "facing": "south", "stage": "hammered|tarp_loose" }, "apply": { "model": "pitchatent:block/stake_hammered", "y": 0 } },
+    { "when": { "corner": "fr|br", "facing": "west",  "stage": "hammered|tarp_loose" }, "apply": { "model": "pitchatent:block/stake_hammered", "y": 90 } },
+
+    { "when": { "corner": "fl|bl", "facing": "north", "stage": "tarp_tight" }, "apply": { "model": "pitchatent:block/stake_tarp_tight", "y": 0 } },
+    { "when": { "corner": "fl|bl", "facing": "east",  "stage": "tarp_tight" }, "apply": { "model": "pitchatent:block/stake_tarp_tight", "y": 90 } },
+    { "when": { "corner": "fl|bl", "facing": "south", "stage": "tarp_tight" }, "apply": { "model": "pitchatent:block/stake_tarp_tight", "y": 180 } },
+    { "when": { "corner": "fl|bl", "facing": "west",  "stage": "tarp_tight" }, "apply": { "model": "pitchatent:block/stake_tarp_tight", "y": 270 } },
+    { "when": { "corner": "fr|br", "facing": "north", "stage": "tarp_tight" }, "apply": { "model": "pitchatent:block/stake_tarp_tight", "y": 180 } },
+    { "when": { "corner": "fr|br", "facing": "east",  "stage": "tarp_tight" }, "apply": { "model": "pitchatent:block/stake_tarp_tight", "y": 270 } },
+    { "when": { "corner": "fr|br", "facing": "south", "stage": "tarp_tight" }, "apply": { "model": "pitchatent:block/stake_tarp_tight", "y": 0 } },
+    { "when": { "corner": "fr|br", "facing": "west",  "stage": "tarp_tight" }, "apply": { "model": "pitchatent:block/stake_tarp_tight", "y": 90 } }
   ]
 }

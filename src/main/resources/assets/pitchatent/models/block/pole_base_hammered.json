@@ -1,13 +1,14 @@
 {
   "textures": {
     "wood": "pitchatent:block/pole_wood",
+    "cap": "pitchatent:block/pole_cap",
     "soil": "pitchatent:block/soil_ring",
     "particle": "pitchatent:block/pole_wood"
   },
   "elements": [
     {
-      "from": [5.5, 0, 5.5],
-      "to": [10.5, 2, 10.5],
+      "from": [6.0, 0.0, 6.0],
+      "to": [10.0, 1.2, 10.0],
       "faces": {
         "north": { "texture": "#soil" },
         "east": { "texture": "#soil" },
@@ -18,14 +19,26 @@
       }
     },
     {
-      "from": [6.5, 2, 6.5],
-      "to": [9.5, 16, 9.5],
+      "from": [6.8, 1.0, 6.8],
+      "to": [9.2, 16.0, 9.2],
       "faces": {
         "north": { "texture": "#wood" },
         "east": { "texture": "#wood" },
         "south": { "texture": "#wood" },
         "west": { "texture": "#wood" },
         "up": { "texture": "#wood" }
+      }
+    },
+    {
+      "from": [6.6, 13.0, 6.6],
+      "to": [9.4, 14.2, 9.4],
+      "faces": {
+        "north": { "texture": "#cap" },
+        "east": { "texture": "#cap" },
+        "south": { "texture": "#cap" },
+        "west": { "texture": "#cap" },
+        "up": { "texture": "#cap" },
+        "down": { "texture": "#cap" }
       }
     }
   ]

@@ -2,21 +2,21 @@
   "render_type": "translucent",
   "ambientocclusion": false,
   "textures": {
-    "all": "pitchatent:block/marker_ghost",
+    "ghost": "pitchatent:block/marker_ghost",
     "particle": "pitchatent:block/marker_ghost"
   },
   "elements": [
     {
-      "from": [6, 0, 6],
-      "to": [10, 16, 10],
+      "from": [6.8, 0.0, 6.8],
+      "to": [9.2, 16.0, 9.2],
       "shade": false,
       "faces": {
-        "north": { "texture": "#all" },
-        "east": { "texture": "#all" },
-        "south": { "texture": "#all" },
-        "west": { "texture": "#all" },
-        "up": { "texture": "#all" },
-        "down": { "texture": "#all" }
+        "north": { "texture": "#ghost" },
+        "east": { "texture": "#ghost" },
+        "south": { "texture": "#ghost" },
+        "west": { "texture": "#ghost" },
+        "up": { "texture": "#ghost" },
+        "down": { "texture": "#ghost" }
       }
     }
   ]
