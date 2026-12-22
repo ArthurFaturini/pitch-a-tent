@@ -53,6 +53,12 @@ public class TentCanvasBlock extends Block implements ITentPartBlock {
             Block.box(8.0, 13.0, 0.0, 16.0, 16.0, 16.0)
     );
     private static final VoxelShape BASE_RIDGE = Block.box(0.0, 2.0, 0.0, 16.0, 7.0, 16.0);
+    // Support shape reaches y=0.0 at center (6..10) so vanilla Lantern / Soul Lantern can hang beneath the ridge
+    // via Block.canSupportCenter(DOWN) without lowering player collision headroom.
+    private static final VoxelShape RIDGE_SUPPORT_SHAPE = Shapes.or(
+            BASE_RIDGE,
+            Block.box(6.0, 0.0, 6.0, 10.0, 7.0, 10.0)
+    );
 
     private static final Map<Direction, VoxelShape> WALL_SHAPES = buildRotatedShapes(BASE_WALL);
     private static final Map<Direction, VoxelShape> BACK_SHAPES = buildRotatedShapes(BASE_BACK);
@@ -110,6 +116,14 @@ public class TentCanvasBlock extends Block implements ITentPartBlock {
             case ROOF -> ROOF_COLLISIONS.get(rotDir);
             case RIDGE -> RIDGE_SHAPES.get(rotDir);
         };
+    }
+
+    @Override
+    public VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        if (state.getValue(PART).getCategory() == TentCanvasPart.ShapeCategory.RIDGE) {
+            return RIDGE_SUPPORT_SHAPE;
+        }
+        return super.getBlockSupportShape(state, level, pos);
     }
 
     @Override

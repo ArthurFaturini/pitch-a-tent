@@ -9,6 +9,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Pure coordinate transformation and terrain validation helpers for tent blueprints.
  * Local space convention:
@@ -89,15 +93,21 @@ public final class TentGeometry {
         return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
+    /**
+     * Collects ALL uneven ground cells and ALL obstructed volume cells so visual error
+     * particles can highlight every problem block at once.
+     */
     public static ValidationResult validateTerrain(LevelReader level, BlockPos corePos, Direction facing, TentType type) {
         Direction forward = sanitizeFacing(facing);
+        List<BlockPos> uneven = new ArrayList<>();
+        List<BlockPos> obstructed = new ArrayList<>();
 
         for (Vec3i offset : type.getGroundSupportOffsets()) {
             BlockPos pos = toWorldPos(corePos, forward, offset);
             BlockPos below = pos.below();
             BlockState belowState = level.getBlockState(below);
             if (!belowState.isFaceSturdy(level, below, Direction.UP)) {
-                return ValidationResult.fail(below, "message.pitchatent.invalid_terrain_uneven");
+                uneven.add(below);
             }
         }
 
@@ -105,16 +115,24 @@ public final class TentGeometry {
             BlockPos pos = toWorldPos(corePos, forward, offset);
             BlockState state = level.getBlockState(pos);
             if (!state.canBeReplaced() || !level.getFluidState(pos).isEmpty()) {
-                return ValidationResult.fail(pos, "message.pitchatent.invalid_terrain_obstructed");
+                obstructed.add(pos);
             }
         }
 
-        return ValidationResult.ok();
+        if (uneven.isEmpty() && obstructed.isEmpty()) {
+            return ValidationResult.ok();
+        }
+
+        String msgKey = !obstructed.isEmpty()
+                ? "message.pitchatent.invalid_terrain_obstructed"
+                : "message.pitchatent.invalid_terrain_uneven";
+        return ValidationResult.fail(uneven, obstructed, msgKey);
     }
 
     /**
      * Attempts to anchor a new tent using {@code clickedStakePos} as Front-Left first;
      * if obstructed/uneven on the right, falls back to anchoring as Front-Right.
+     * When both fail, reports the candidate with fewer total problem cells.
      */
     public static PlacementAttempt tryFindValidPlacement(
             LevelReader level,
@@ -136,16 +154,31 @@ public final class TentGeometry {
             return PlacementAttempt.success(coreAsFR, TentCorner.FR);
         }
 
-        return PlacementAttempt.fail(flResult.problemPos(), flResult.messageKey());
+        ValidationResult bestFailure = frResult.totalProblems() < flResult.totalProblems() ? frResult : flResult;
+        return PlacementAttempt.fail(bestFailure);
     }
 
-    public record ValidationResult(boolean valid, @Nullable BlockPos problemPos, @Nullable String messageKey) {
+    public record ValidationResult(
+            boolean valid,
+            List<BlockPos> unevenPositions,
+            List<BlockPos> obstructedPositions,
+            @Nullable String messageKey
+    ) {
         public static ValidationResult ok() {
-            return new ValidationResult(true, null, null);
+            return new ValidationResult(true, Collections.emptyList(), Collections.emptyList(), null);
         }
 
-        public static ValidationResult fail(BlockPos problemPos, String messageKey) {
-            return new ValidationResult(false, problemPos, messageKey);
+        public static ValidationResult fail(List<BlockPos> uneven, List<BlockPos> obstructed, String messageKey) {
+            return new ValidationResult(
+                    false,
+                    Collections.unmodifiableList(uneven),
+                    Collections.unmodifiableList(obstructed),
+                    messageKey
+            );
+        }
+
+        public int totalProblems() {
+            return this.unevenPositions.size() + this.obstructedPositions.size();
         }
     }
 
@@ -153,15 +186,14 @@ public final class TentGeometry {
             boolean valid,
             @Nullable BlockPos corePos,
             @Nullable TentCorner anchorCorner,
-            @Nullable BlockPos problemPos,
-            @Nullable String messageKey
+            ValidationResult validation
     ) {
         public static PlacementAttempt success(BlockPos corePos, TentCorner anchorCorner) {
-            return new PlacementAttempt(true, corePos, anchorCorner, null, null);
+            return new PlacementAttempt(true, corePos, anchorCorner, ValidationResult.ok());
         }
 
-        public static PlacementAttempt fail(@Nullable BlockPos problemPos, @Nullable String messageKey) {
-            return new PlacementAttempt(false, null, null, problemPos, messageKey);
+        public static PlacementAttempt fail(ValidationResult validation) {
+            return new PlacementAttempt(false, null, null, validation);
         }
     }
 }

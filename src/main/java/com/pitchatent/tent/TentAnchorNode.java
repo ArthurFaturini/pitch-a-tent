@@ -24,6 +24,10 @@ public enum TentAnchorNode implements StringRepresentable {
         return this.serializedName;
     }
 
+    public String getTranslationKey() {
+        return "node.pitchatent." + this.serializedName;
+    }
+
     public static TentAnchorNode fromPoleEnd(TentPoleEnd end) {
         return end == TentPoleEnd.FRONT ? POLE_FRONT : POLE_BACK;
     }

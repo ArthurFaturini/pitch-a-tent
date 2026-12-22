@@ -28,7 +28,10 @@ import org.joml.Vector3f;
 import java.util.List;
 
 public class TentStakeItem extends Item {
-    private static final DustParticleOptions ERROR_PARTICLE = new DustParticleOptions(new Vector3f(1.0F, 0.22F, 0.22F), 1.3F);
+    private static final DustParticleOptions OBSTRUCTED_PARTICLE =
+            new DustParticleOptions(new Vector3f(1.0F, 0.16F, 0.16F), 1.4F);
+    private static final DustParticleOptions UNEVEN_PARTICLE =
+            new DustParticleOptions(new Vector3f(1.0F, 0.42F, 0.12F), 1.4F);
 
     public TentStakeItem(Properties properties) {
         super(properties);
@@ -80,24 +83,43 @@ public class TentStakeItem extends Item {
 
         if (!attempt.valid()) {
             if (!level.isClientSide) {
-                String msgKey = attempt.messageKey() != null
-                        ? attempt.messageKey()
+                TentGeometry.ValidationResult validation = attempt.validation();
+                String msgKey = validation.messageKey() != null
+                        ? validation.messageKey()
                         : "message.pitchatent.invalid_terrain_obstructed";
-                player.displayClientMessage(Component.translatable(msgKey), true);
-                level.playSound(null, stakePos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.5F, 0.6F);
-                if (level instanceof ServerLevel serverLevel && attempt.problemPos() != null) {
-                    BlockPos p = attempt.problemPos();
-                    serverLevel.sendParticles(
-                            ERROR_PARTICLE,
-                            p.getX() + 0.5,
-                            p.getY() + 0.85,
-                            p.getZ() + 0.5,
-                            12,
-                            0.25,
-                            0.25,
-                            0.25,
-                            0.01
-                    );
+                int count = !validation.obstructedPositions().isEmpty()
+                        ? validation.obstructedPositions().size()
+                        : validation.unevenPositions().size();
+                player.displayClientMessage(Component.translatable(msgKey, count), true);
+                level.playSound(null, stakePos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.55F, 0.6F);
+
+                if (level instanceof ServerLevel serverLevel) {
+                    for (BlockPos p : validation.obstructedPositions()) {
+                        serverLevel.sendParticles(
+                                OBSTRUCTED_PARTICLE,
+                                p.getX() + 0.5,
+                                p.getY() + 0.55,
+                                p.getZ() + 0.5,
+                                8,
+                                0.25,
+                                0.25,
+                                0.25,
+                                0.01
+                        );
+                    }
+                    for (BlockPos p : validation.unevenPositions()) {
+                        serverLevel.sendParticles(
+                                UNEVEN_PARTICLE,
+                                p.getX() + 0.5,
+                                p.getY() + 1.08,
+                                p.getZ() + 0.5,
+                                8,
+                                0.22,
+                                0.08,
+                                0.22,
+                                0.01
+                        );
+                    }
                 }
             }
             return InteractionResult.FAIL;
