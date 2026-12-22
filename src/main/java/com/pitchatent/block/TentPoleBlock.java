@@ -32,11 +32,11 @@ public class TentPoleBlock extends Block implements ITentPartBlock {
     public static final EnumProperty<TentPoleSlot> SLOT = EnumProperty.create("slot", TentPoleSlot.class);
     public static final EnumProperty<PoleStage> STAGE = EnumProperty.create("stage", PoleStage.class);
 
-    private static final VoxelShape SHAPE_MARKER = Block.box(5.0, 0.0, 5.0, 11.0, 16.0, 11.0);
+    private static final VoxelShape SHAPE_MARKER = Block.box(5.5, 0.0, 5.5, 10.5, 16.0, 10.5);
     private static final VoxelShape SHAPE_POLE_FULL = Block.box(6.0, 0.0, 6.0, 10.0, 16.0, 10.0);
-    private static final VoxelShape SHAPE_POLE_TOP_HAMMERED = Block.box(6.0, 0.0, 6.0, 10.0, 13.0, 10.0);
+    private static final VoxelShape SHAPE_POLE_TOP_HAMMERED = Block.box(6.0, 0.0, 6.0, 10.0, 16.0, 10.0);
     private static final VoxelShape COLLISION_POLE_FULL = Block.box(7.0, 0.0, 7.0, 9.0, 16.0, 9.0);
-    private static final VoxelShape COLLISION_POLE_TOP_HAMMERED = Block.box(7.0, 0.0, 7.0, 9.0, 13.0, 9.0);
+    private static final VoxelShape COLLISION_POLE_TOP_HAMMERED = Block.box(7.0, 0.0, 7.0, 9.0, 16.0, 9.0);
 
     private final TentType tentType;
 

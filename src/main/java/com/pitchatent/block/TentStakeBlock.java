@@ -32,11 +32,11 @@ public class TentStakeBlock extends Block implements ITentPartBlock {
     public static final EnumProperty<TentCorner> CORNER = EnumProperty.create("corner", TentCorner.class);
     public static final EnumProperty<StakeStage> STAGE = EnumProperty.create("stage", StakeStage.class);
 
-    private static final VoxelShape SHAPE_MARKER = Block.box(4.0, 0.0, 4.0, 12.0, 12.0, 12.0);
-    private static final VoxelShape SHAPE_LOOSE = Block.box(5.0, 0.0, 5.0, 11.0, 13.0, 11.0);
-    private static final VoxelShape COLLISION_LOOSE = Block.box(6.0, 0.0, 6.0, 10.0, 12.0, 10.0);
-    private static final VoxelShape SHAPE_HAMMERED = Block.box(5.0, 0.0, 5.0, 11.0, 7.0, 11.0);
-    private static final VoxelShape COLLISION_HAMMERED = Block.box(6.0, 0.0, 6.0, 10.0, 6.0, 10.0);
+    private static final VoxelShape SHAPE_MARKER = Block.box(5.0, 0.0, 5.0, 11.0, 10.0, 11.0);
+    private static final VoxelShape SHAPE_LOOSE = Block.box(5.0, 0.0, 5.0, 11.0, 10.5, 11.0);
+    private static final VoxelShape COLLISION_LOOSE = Block.box(6.5, 0.0, 6.5, 9.5, 10.0, 9.5);
+    private static final VoxelShape SHAPE_HAMMERED = Block.box(5.0, 0.0, 5.0, 11.0, 6.0, 11.0);
+    private static final VoxelShape COLLISION_HAMMERED = Block.box(6.5, 0.0, 6.5, 9.5, 5.5, 9.5);
 
     private final TentType tentType;
 

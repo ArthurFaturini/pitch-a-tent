@@ -68,11 +68,14 @@ public final class TentGeometry {
     }
 
     public static Vec3 getAnchorWorldPos(BlockPos corePos, Direction facing, TentType type, TentAnchorNode node) {
-        BlockPos blockPos = toWorldPos(corePos, facing, type.getAnchorBlockOffset(node));
+        Direction forward = sanitizeFacing(facing);
+        Direction right = forward.getClockWise();
+        BlockPos blockPos = toWorldPos(corePos, forward, type.getAnchorBlockOffset(node));
+        double outward = type.getAnchorOutwardX(node);
         return new Vec3(
-                blockPos.getX() + 0.5,
+                blockPos.getX() + 0.5 + right.getStepX() * outward,
                 blockPos.getY() + type.getAnchorLocalY(node),
-                blockPos.getZ() + 0.5
+                blockPos.getZ() + 0.5 + right.getStepZ() * outward
         );
     }
 

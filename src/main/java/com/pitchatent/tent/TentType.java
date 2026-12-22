@@ -141,8 +141,22 @@ public enum TentType implements StringRepresentable {
 
     public double getAnchorLocalY(TentAnchorNode node) {
         return switch (node) {
-            case POLE_FRONT, POLE_BACK -> 0.75; // Iron ferrule ring on hammered pole top (12/16)
-            case STAKE_FL, STAKE_FR, STAKE_BL, STAKE_BR -> 0.36; // Collar below hammered stake head
+            // Forged iron ferrule ring at the top of the hammered pole (y=15.4/16 in dy=1 -> Y=1.9625, snug under ridge)
+            case POLE_FRONT, POLE_BACK -> 0.9625;
+            // Cord collar of the 22.5-degree angled hammered stake (4.3 * cos(22.5) / 16)
+            case STAKE_FL, STAKE_FR, STAKE_BL, STAKE_BR -> 0.25;
+        };
+    }
+
+    /**
+     * Outward horizontal shift (in blocks along local +X) from the anchor block's center,
+     * matching the 22.5-degree outward lean of the slim corner stakes.
+     */
+    public double getAnchorOutwardX(TentAnchorNode node) {
+        return switch (node) {
+            case STAKE_FL, STAKE_BL -> -0.105;
+            case STAKE_FR, STAKE_BR -> 0.105;
+            case POLE_FRONT, POLE_BACK -> 0.0;
         };
     }
 
