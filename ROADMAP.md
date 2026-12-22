@@ -34,7 +34,7 @@ A Vanilla+ camping mod for **Minecraft Forge 1.20.1** focused on tactile, step-b
 ---
 
 ## Current Milestone — v1.0 Release
-- [ ] Full code & Dedicated Server safety review (pre-release QA).
+- [x] Full code & Dedicated Server safety review (pre-release QA).
 - [ ] Final `.jar` build (`./gradlew build`) and real modpack testing (JEI, shaders, varied biomes/terrain).
 - [ ] Open Source GitHub setup (`LICENSE` MIT, `README.md` with GIF/screenshots, `CONTRIBUTING.md`, Issue templates).
 - [ ] Publish v1.0 on **CurseForge** and **Modrinth**.

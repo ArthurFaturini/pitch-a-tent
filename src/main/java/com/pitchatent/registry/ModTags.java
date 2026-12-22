@@ -10,7 +10,8 @@ public final class ModTags {
     }
 
     public static final class Items {
-        public static final TagKey<Item> FORGE_ROPES = ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ropes"));
+        @SuppressWarnings("removal")
+        public static final TagKey<Item> FORGE_ROPES = ItemTags.create(new ResourceLocation("forge", "ropes"));
 
         private Items() {
         }
