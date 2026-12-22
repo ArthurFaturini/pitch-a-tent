@@ -9,6 +9,7 @@
   "block.pitchatent.tent_core": "Núcleo da Barraca",
   "block.pitchatent.tent_stake": "Estaca de Barraca",
   "block.pitchatent.tent_pole": "Mastro de Barraca",
+  "block.pitchatent.tent_canvas": "Lona da Barraca",
 
   "tooltip.pitchatent.camping_hammer": "Finca estacas e mastros no chão. Shift + Botão Direito na barraca para desmontar.",
   "tooltip.pitchatent.tent_stake": "Botão Direito em terreno plano para iniciar uma barraca A-Frame (4 necessárias).",
@@ -28,6 +29,23 @@
   "message.pitchatent.pole_obstructed": "Libere o espaço acima deste marcador antes de colocar o mastro.",
   "message.pitchatent.need_pole": "Segure uma Vara de Barraca para colocar neste marcador.",
   "message.pitchatent.need_hammer_pole": "Use o Martelo de Acampamento para fincar este mastro.",
-  "message.pitchatent.frame_ready_for_ropes": "Estrutura firme! Pronta para passar as cordas e a lona.",
-  "message.pitchatent.tent_disassembled": "Barraca desmontada (%s estacas, %s mastros)."
+  "message.pitchatent.frame_ready_for_ropes": "Estrutura firme! Segure uma corda para esticar a cumeeira e os 4 tirantes.",
+  "message.pitchatent.need_rope": "Segure uma corda (#forge:ropes ou linha) para amarrar a estrutura (%s/%s).",
+  "message.pitchatent.rope_started": "Corda presa! Caminhe até o mastro ou estaca de destino para esticar (Shift + Botão Direito no ar cancela).",
+  "message.pitchatent.rope_tied": "Corda esticada (%s/%s).",
+  "message.pitchatent.rope_cancelled": "Ligação de corda cancelada.",
+  "message.pitchatent.rope_too_far": "Você se afastou demais da âncora — ligação cancelada.",
+  "message.pitchatent.rope_wrong_tent": "Esse ponto pertence a outra barraca!",
+  "message.pitchatent.rope_invalid_pair": "Ligação inválida — conecte mastro↔mastro (cumeeira) ou mastro↔estaca do mesmo lado.",
+  "message.pitchatent.rope_already_tied": "Essa corda já está esticada.",
+  "message.pitchatent.rope_node_full": "Todas as cordas deste ponto já estão presas.",
+  "message.pitchatent.ropes_complete_apply_tarp": "Todas as 5 cordas esticadas! Clique na estrutura com a Lona de Barraca.",
+  "message.pitchatent.need_tarp": "Segure a Lona de Barraca para cobrir a estrutura.",
+  "message.pitchatent.tarp_obstructed": "Libere os blocos que estão bloqueando o teto/paredes antes de aplicar a lona.",
+  "message.pitchatent.tarp_draped": "Lona jogada! Vá até as 4 estacas dos cantos e clique para prender e tensionar.",
+  "message.pitchatent.tarp_need_tension": "Prenda a lona nas 4 estacas dos cantos (%s/%s).",
+  "message.pitchatent.corner_tightened": "Canto preso e tensionado (%s/%s).",
+  "message.pitchatent.corner_already_tight": "Este canto já está preso (%s/%s).",
+  "message.pitchatent.tent_complete": "Barraca A-Frame montada e tensionada!",
+  "message.pitchatent.tent_disassembled_full": "Barraca desmontada (%s estacas, %s mastros, %s cordas, %s lona)."
 }

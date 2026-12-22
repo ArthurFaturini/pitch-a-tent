@@ -9,6 +9,7 @@
   "block.pitchatent.tent_core": "Tent Frame Core",
   "block.pitchatent.tent_stake": "Tent Stake",
   "block.pitchatent.tent_pole": "Tent Pole",
+  "block.pitchatent.tent_canvas": "Tent Canvas",
 
   "tooltip.pitchatent.camping_hammer": "Drives tent stakes and poles into the ground. Shift + Right-Click a tent to pack it up.",
   "tooltip.pitchatent.tent_stake": "Right-Click flat ground to start an A-Frame tent (4 required).",
@@ -28,6 +29,23 @@
   "message.pitchatent.pole_obstructed": "Clear the space above this pole marker before placing the pole.",
   "message.pitchatent.need_pole": "Hold a Tent Pole to place it on this marker.",
   "message.pitchatent.need_hammer_pole": "Use the Camping Hammer to drive this pole into the ground.",
-  "message.pitchatent.frame_ready_for_ropes": "Tent frame secured! Ready for ropes and canvas.",
-  "message.pitchatent.tent_disassembled": "Tent packed up (%s stakes, %s poles)."
+  "message.pitchatent.frame_ready_for_ropes": "Tent frame secured! Hold rope to tie the ridgeline and 4 corner guy-lines.",
+  "message.pitchatent.need_rope": "Hold rope (#forge:ropes or string) to tie the frame (%s/%s).",
+  "message.pitchatent.rope_started": "Rope anchored! Walk to the target pole or corner stake to tie (Shift + Right-Click air to cancel).",
+  "message.pitchatent.rope_tied": "Rope secured (%s/%s).",
+  "message.pitchatent.rope_cancelled": "Rope tying cancelled.",
+  "message.pitchatent.rope_too_far": "Moved too far from anchor — rope tying cancelled.",
+  "message.pitchatent.rope_wrong_tent": "That anchor belongs to a different tent!",
+  "message.pitchatent.rope_invalid_pair": "Invalid connection — tie pole-to-pole (ridgeline) or pole-to-corner stake.",
+  "message.pitchatent.rope_already_tied": "That rope is already tied.",
+  "message.pitchatent.rope_node_full": "All ropes connected to this anchor are already tied.",
+  "message.pitchatent.ropes_complete_apply_tarp": "All 5 ropes secured! Right-Click the frame with a Canvas Tarp.",
+  "message.pitchatent.need_tarp": "Hold a Canvas Tarp to drape over the tent frame.",
+  "message.pitchatent.tarp_obstructed": "Clear the obstruction along the tent roof/walls before applying the tarp.",
+  "message.pitchatent.tarp_draped": "Canvas draped! Walk to the 4 corner stakes and Right-Click to tension the tarp.",
+  "message.pitchatent.tarp_need_tension": "Fasten the canvas at the 4 corner stakes (%s/%s).",
+  "message.pitchatent.corner_tightened": "Corner fastened (%s/%s).",
+  "message.pitchatent.corner_already_tight": "This corner is already fastened (%s/%s).",
+  "message.pitchatent.tent_complete": "A-Frame tent pitched and tensioned!",
+  "message.pitchatent.tent_disassembled_full": "Tent packed up (%s stakes, %s poles, %s ropes, %s tarp)."
 }

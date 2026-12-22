@@ -1,0 +1,35 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "canvas": "pitchatent:block/canvas_tight",
+    "particle": "pitchatent:block/canvas_tight"
+  },
+  "elements": [
+    {
+      "from": [-3.3, 6, 0],
+      "to": [8, 8, 16],
+      "rotation": { "origin": [8, 8, 8], "axis": "z", "angle": 45 },
+      "faces": {
+        "north": { "texture": "#canvas" },
+        "east": { "texture": "#canvas" },
+        "south": { "texture": "#canvas" },
+        "west": { "texture": "#canvas" },
+        "up": { "texture": "#canvas" },
+        "down": { "texture": "#canvas" }
+      }
+    },
+    {
+      "from": [8, 6, 0],
+      "to": [19.3, 8, 16],
+      "rotation": { "origin": [8, 8, 8], "axis": "z", "angle": -45 },
+      "faces": {
+        "north": { "texture": "#canvas" },
+        "east": { "texture": "#canvas" },
+        "south": { "texture": "#canvas" },
+        "west": { "texture": "#canvas" },
+        "up": { "texture": "#canvas" },
+        "down": { "texture": "#canvas" }
+      }
+    }
+  ]
+}

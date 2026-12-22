@@ -1,0 +1,21 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "canvas": "pitchatent:block/canvas_tight",
+    "particle": "pitchatent:block/canvas_tight"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 2],
+      "faces": {
+        "north": { "texture": "#canvas" },
+        "east": { "texture": "#canvas" },
+        "south": { "texture": "#canvas" },
+        "west": { "texture": "#canvas" },
+        "up": { "texture": "#canvas" },
+        "down": { "texture": "#canvas" }
+      }
+    }
+  ]
+}
