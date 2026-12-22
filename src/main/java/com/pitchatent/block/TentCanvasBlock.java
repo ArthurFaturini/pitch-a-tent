@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -37,34 +38,39 @@ public class TentCanvasBlock extends Block implements ITentPartBlock {
     public static final EnumProperty<TentCanvasPart> PART = EnumProperty.create("part", TentCanvasPart.class);
     public static final BooleanProperty TENSIONED = BooleanProperty.create("tensioned");
 
-    private static final VoxelShape BASE_WALL = Shapes.or(
-            Block.box(8.0, 0.0, 0.0, 14.0, 8.0, 16.0),
-            Block.box(12.0, 8.0, 0.0, 16.0, 16.0, 16.0)
-    );
-    private static final VoxelShape BASE_BACK = Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 2.0);
-    private static final VoxelShape BASE_ROOF_SHAPE = Shapes.or(
-            Block.box(0.0, 0.0, 0.0, 6.0, 8.0, 16.0),
-            Block.box(4.0, 8.0, 0.0, 12.0, 13.0, 16.0),
-            Block.box(10.0, 13.0, 0.0, 16.0, 16.0, 16.0)
-    );
-    // Inner half stays above y=1.8125m (1 + 13/16) so players (1.8m) walk through comfortably while blocking rain.
-    private static final VoxelShape BASE_ROOF_COLLISION = Shapes.or(
-            Block.box(0.0, 8.0, 0.0, 8.0, 16.0, 16.0),
-            Block.box(8.0, 13.0, 0.0, 16.0, 16.0, 16.0)
-    );
-    private static final VoxelShape BASE_RIDGE = Block.box(0.0, 2.0, 0.0, 16.0, 7.0, 16.0);
-    // Support shape reaches y=0.0 at center (6..10) so vanilla Lantern / Soul Lantern can hang beneath the ridge
-    // via Block.canSupportCenter(DOWN) without lowering player collision headroom.
-    private static final VoxelShape RIDGE_SUPPORT_SHAPE = Shapes.or(
-            BASE_RIDGE,
-            Block.box(6.0, 0.0, 6.0, 10.0, 7.0, 10.0)
-    );
+    // Canonical side orientation (x=0 = inner face toward dx=0 center axis, x=16 = outer face toward stakes).
+    // Matches RIGHT side (dx=+1 / dx=+2) when facing=NORTH (+dz = -Z):
+    // - Middle (dz=1,2): z=0..16
+    // - Front end (dz=0): 7..16 along +dz -> z=0..9 (leaves z=9..16 front exterior empty)
+    // - Back end (dz=3):  0..9  along +dz -> z=7..16 (leaves z=0..7 back exterior empty)
+    private static final VoxelShape BASE_ROOF_MID = makeRoofShape(0.0, 16.0);
+    private static final VoxelShape BASE_ROOF_FRONT = makeRoofShape(0.0, 9.0);
+    private static final VoxelShape BASE_ROOF_BACK = makeRoofShape(7.0, 16.0);
+    private static final VoxelShape BASE_WALL = Block.box(0.0, 0.0, 0.0, 8.0, 10.0, 16.0);
 
+    // Back wall (dz=3): 2px thin wall aligned with the rear pole & back canvas line (7..9 px along +dz).
+    private static final VoxelShape BASE_BACK = Block.box(0.0, 0.0, 7.0, 16.0, 16.0, 9.0);
+
+    // Center ridge at y=0..3 covering center [4..12]: blocks rain and natively supports hanging Lantern / Soul Lantern.
+    private static final VoxelShape BASE_RIDGE_MID = Block.box(4.0, 0.0, 0.0, 12.0, 3.0, 16.0);
+    private static final VoxelShape BASE_RIDGE_FRONT = Block.box(4.0, 0.0, 0.0, 12.0, 3.0, 9.0);
+    private static final VoxelShape BASE_RIDGE_BACK = Block.box(4.0, 0.0, 7.0, 12.0, 3.0, 16.0);
+
+    private static final Map<Direction, VoxelShape> ROOF_MID_SHAPES = buildRotatedShapes(BASE_ROOF_MID);
+    private static final Map<Direction, VoxelShape> ROOF_FRONT_SHAPES = buildRotatedShapes(BASE_ROOF_FRONT);
+    private static final Map<Direction, VoxelShape> ROOF_BACK_SHAPES = buildRotatedShapes(BASE_ROOF_BACK);
     private static final Map<Direction, VoxelShape> WALL_SHAPES = buildRotatedShapes(BASE_WALL);
     private static final Map<Direction, VoxelShape> BACK_SHAPES = buildRotatedShapes(BASE_BACK);
-    private static final Map<Direction, VoxelShape> ROOF_SHAPES = buildRotatedShapes(BASE_ROOF_SHAPE);
-    private static final Map<Direction, VoxelShape> ROOF_COLLISIONS = buildRotatedShapes(BASE_ROOF_COLLISION);
-    private static final Map<Direction, VoxelShape> RIDGE_SHAPES = buildRotatedShapes(BASE_RIDGE);
+    private static final Map<Direction, VoxelShape> RIDGE_MID_SHAPES = buildRotatedShapes(BASE_RIDGE_MID);
+    private static final Map<Direction, VoxelShape> RIDGE_FRONT_SHAPES = buildRotatedShapes(BASE_RIDGE_FRONT);
+    private static final Map<Direction, VoxelShape> RIDGE_BACK_SHAPES = buildRotatedShapes(BASE_RIDGE_BACK);
+
+    private static VoxelShape makeRoofShape(double minZ, double maxZ) {
+        return Shapes.or(
+                Block.box(0.0, 9.0, minZ, 8.0, 13.0, maxZ),
+                Block.box(8.0, 0.0, minZ, 13.0, 7.0, maxZ)
+        );
+    }
 
     private final TentType tentType;
 
@@ -95,35 +101,45 @@ public class TentCanvasBlock extends Block implements ITentPartBlock {
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public RenderShape getRenderShape(BlockState state) {
+        // Rendered seamlessly by TentCoreRenderer (BER) to avoid block-rotation lighting artifacts and seams.
+        return RenderShape.INVISIBLE;
+    }
+
+    private static VoxelShape resolveShape(BlockState state) {
         TentCanvasPart part = state.getValue(PART);
-        Direction rotDir = effectiveDirection(state.getValue(FACING), part);
-        return switch (part.getCategory()) {
-            case WALL -> WALL_SHAPES.get(rotDir);
-            case BACK -> BACK_SHAPES.get(rotDir);
-            case ROOF -> ROOF_SHAPES.get(rotDir);
-            case RIDGE -> RIDGE_SHAPES.get(rotDir);
+        Direction facing = TentGeometry.sanitizeFacing(state.getValue(FACING));
+        // Note: rotating a front/back roof shape by 180 deg (facing.getOpposite) flips both X (R->L) and Z (front<->back),
+        // so ROOF_L0 uses ROOF_BACK rotated 180 deg and ROOF_L3 uses ROOF_FRONT rotated 180 deg.
+        return switch (part) {
+            case ROOF_R0 -> ROOF_FRONT_SHAPES.get(facing);
+            case ROOF_R3 -> ROOF_BACK_SHAPES.get(facing);
+            case ROOF_R1, ROOF_R2 -> ROOF_MID_SHAPES.get(facing);
+            case ROOF_L0 -> ROOF_BACK_SHAPES.get(facing.getOpposite());
+            case ROOF_L3 -> ROOF_FRONT_SHAPES.get(facing.getOpposite());
+            case ROOF_L1, ROOF_L2 -> ROOF_MID_SHAPES.get(facing.getOpposite());
+            case WALL_R1, WALL_R2 -> WALL_SHAPES.get(facing);
+            case WALL_L1, WALL_L2 -> WALL_SHAPES.get(facing.getOpposite());
+            case BACK_L, BACK_R -> BACK_SHAPES.get(facing);
+            case RIDGE_0 -> RIDGE_FRONT_SHAPES.get(facing);
+            case RIDGE_3 -> RIDGE_BACK_SHAPES.get(facing);
+            case RIDGE_1, RIDGE_2 -> RIDGE_MID_SHAPES.get(facing);
         };
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return resolveShape(state);
     }
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        TentCanvasPart part = state.getValue(PART);
-        Direction rotDir = effectiveDirection(state.getValue(FACING), part);
-        return switch (part.getCategory()) {
-            case WALL -> WALL_SHAPES.get(rotDir);
-            case BACK -> BACK_SHAPES.get(rotDir);
-            case ROOF -> ROOF_COLLISIONS.get(rotDir);
-            case RIDGE -> RIDGE_SHAPES.get(rotDir);
-        };
+        return resolveShape(state);
     }
 
     @Override
     public VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
-        if (state.getValue(PART).getCategory() == TentCanvasPart.ShapeCategory.RIDGE) {
-            return RIDGE_SUPPORT_SHAPE;
-        }
-        return super.getBlockSupportShape(state, level, pos);
+        return resolveShape(state);
     }
 
     @Override
@@ -182,11 +198,6 @@ public class TentCanvasBlock extends Block implements ITentPartBlock {
     @Override
     public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos, Player player) {
         return new ItemStack(ModItems.CANVAS_TARP.get());
-    }
-
-    private static Direction effectiveDirection(Direction facing, TentCanvasPart part) {
-        Direction sanitized = TentGeometry.sanitizeFacing(facing);
-        return part.isMirroredRight() ? sanitized.getOpposite() : sanitized;
     }
 
     private static Map<Direction, VoxelShape> buildRotatedShapes(VoxelShape northShape) {
