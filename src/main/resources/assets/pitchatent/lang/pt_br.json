@@ -14,7 +14,17 @@
   "tooltip.pitchatent.camping_hammer": "Finca estacas e mastros no chão. Shift + Botão Direito na barraca para desmontar.",
   "tooltip.pitchatent.tent_stake": "Botão Direito em terreno plano para iniciar uma barraca A-Frame (4 necessárias).",
   "tooltip.pitchatent.tent_pole": "Forma os mastros frontal e traseiro da barraca (2 necessários).",
-  "tooltip.pitchatent.canvas_tarp": "Cobre a estrutura de cordas e se prende às 4 estacas dos cantos.",
+  "tooltip.pitchatent.canvas_tarp": "Cobre a estrutura de cordas e se prende às 4 estacas dos cantos. Pode ser tingida na bancada.",
+  "tooltip.pitchatent.canvas_tarp_color_default": "Cor: Verde-Oliva Natural",
+  "tooltip.pitchatent.canvas_tarp_color": "Cor: %s",
+
+  "door_state.pitchatent.open": "Aberta",
+  "door_state.pitchatent.partial": "Meio-aberta",
+  "door_state.pitchatent.closed": "Fechada",
+
+  "message.pitchatent.door_front": "Porta frontal",
+  "message.pitchatent.door_back": "Porta traseira",
+  "message.pitchatent.door_toggled": "%s: %s",
 
   "node.pitchatent.pole_front": "Mastro Frontal",
   "node.pitchatent.pole_back": "Mastro Traseiro",

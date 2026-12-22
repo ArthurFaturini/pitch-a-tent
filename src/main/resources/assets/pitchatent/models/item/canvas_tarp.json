@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "pitchatent:item/canvas_tarp"
+    "layer0": "pitchatent:item/canvas_tarp_base",
+    "layer1": "pitchatent:item/canvas_tarp_overlay"
   }
 }
