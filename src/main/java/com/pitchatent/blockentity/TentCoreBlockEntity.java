@@ -1,5 +1,6 @@
 package com.pitchatent.blockentity;
 
+import com.pitchatent.block.ITentPartBlock;
 import com.pitchatent.block.TentCanvasBlock;
 import com.pitchatent.block.TentCoreBlock;
 import com.pitchatent.block.TentPoleBlock;
@@ -303,6 +304,12 @@ public class TentCoreBlockEntity extends BlockEntity {
         }
 
         if (current == StakeStage.HAMMERED) {
+            if (this.stage == TentStage.STAKES && countHammeredStakes() == 4) {
+                if (!this.level.isClientSide) {
+                    advanceToPolesStage(player);
+                }
+                return InteractionResult.sidedSuccess(this.level.isClientSide);
+            }
             if (this.stage == TentStage.ROPES) {
                 return handleRopeInteract(TentAnchorNode.fromCorner(corner), player, hand, stack);
             }
@@ -335,15 +342,31 @@ public class TentCoreBlockEntity extends BlockEntity {
 
         PoleStage current = this.poles[end.getIndex()];
 
+        if (current == PoleStage.EMPTY && this.stage == TentStage.STAKES && countHammeredStakes() == 4) {
+            if (!this.level.isClientSide) {
+                advanceToPolesStage(player);
+            }
+            return InteractionResult.sidedSuccess(this.level.isClientSide);
+        }
+
         if (current == PoleStage.MARKER) {
             if (stack.getItem() instanceof TentPoleItem) {
                 if (!this.level.isClientSide) {
                     BlockPos basePos = TentGeometry.getPoleBasePos(this.worldPosition, this.facing, this.tentType, end);
                     BlockPos topPos = TentGeometry.getPoleTopPos(this.worldPosition, this.facing, this.tentType, end);
+                    List<BlockPos> blocked = new ArrayList<>();
+                    if (!canPlacePoleCell(basePos)) {
+                        blocked.add(basePos);
+                    }
                     if (!canPlacePoleCell(topPos)) {
+                        blocked.add(topPos);
+                    }
+                    if (!blocked.isEmpty()) {
                         player.displayClientMessage(Component.translatable("message.pitchatent.pole_obstructed"), true);
-                        this.level.playSound(null, topPos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.55F, 0.6F);
-                        spawnErrorParticle(topPos);
+                        this.level.playSound(null, blocked.get(0), SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.55F, 0.6F);
+                        for (BlockPos pos : blocked) {
+                            spawnErrorParticle(pos);
+                        }
                         return InteractionResult.FAIL;
                     }
 
@@ -509,6 +532,8 @@ public class TentCoreBlockEntity extends BlockEntity {
 
         if (tiedCount >= TentRopeEdge.TOTAL_EDGES) {
             this.stage = TentStage.TARP_DRAPE;
+            RopeSessionManager.clearSessionsForTent(this.level, this.worldPosition);
+            this.activeRopeAnchors.clear();
             this.level.playSound(null, this.worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.45F, 1.25F);
             player.displayClientMessage(Component.translatable("message.pitchatent.ropes_complete_apply_tarp"), true);
         } else {
@@ -565,12 +590,15 @@ public class TentCoreBlockEntity extends BlockEntity {
             return InteractionResult.SUCCESS;
         }
 
-        // Collect all obstructed canvas cells so visual error particles show every blocker at once
+        // Collect all obstructed canvas cells (including fluids) so visual error particles show every blocker at once
         List<BlockPos> blockedCells = new ArrayList<>();
         for (TentCanvasPart part : TentCanvasPart.values()) {
             BlockPos partPos = TentGeometry.getCanvasPos(this.worldPosition, this.facing, this.tentType, part);
             BlockState existing = this.level.getBlockState(partPos);
-            if (!existing.canBeReplaced() && !(existing.getBlock() instanceof TentCanvasBlock)) {
+            boolean isOwnCanvas = existing.getBlock() instanceof TentCanvasBlock canvasBlock
+                    && canvasBlock.resolveCorePos(partPos, existing).equals(this.worldPosition);
+            boolean hasFluid = !this.level.getFluidState(partPos).isEmpty();
+            if (hasFluid || (!existing.canBeReplaced() && !isOwnCanvas)) {
                 blockedCells.add(partPos);
             }
         }
@@ -780,6 +808,19 @@ public class TentCoreBlockEntity extends BlockEntity {
         if (this.level == null) {
             return;
         }
+        List<BlockPos> blocked = findBlockedPoleCells();
+        if (!blocked.isEmpty()) {
+            player.displayClientMessage(
+                    Component.translatable("message.pitchatent.poles_obstructed", blocked.size()),
+                    true
+            );
+            this.level.playSound(null, blocked.get(0), SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.55F, 0.6F);
+            for (BlockPos pos : blocked) {
+                spawnErrorParticle(pos);
+            }
+            return;
+        }
+
         this.stage = TentStage.POLES;
         setPoleStage(TentPoleEnd.FRONT, PoleStage.MARKER);
         setPoleStage(TentPoleEnd.BACK, PoleStage.MARKER);
@@ -875,12 +916,30 @@ public class TentCoreBlockEntity extends BlockEntity {
         syncToClient();
     }
 
+    private List<BlockPos> findBlockedPoleCells() {
+        List<BlockPos> blocked = new ArrayList<>();
+        for (TentPoleSlot slot : TentPoleSlot.values()) {
+            BlockPos slotPos = TentGeometry.getPoleSlotPos(this.worldPosition, this.facing, this.tentType, slot);
+            if (!canPlacePoleCell(slotPos)) {
+                blocked.add(slotPos);
+            }
+        }
+        return blocked;
+    }
+
     private boolean canPlacePoleCell(BlockPos pos) {
         if (this.level == null) {
             return false;
         }
+        if (!this.level.getFluidState(pos).isEmpty()) {
+            return false;
+        }
         BlockState existing = this.level.getBlockState(pos);
-        return existing.canBeReplaced() || existing.getBlock() instanceof TentPoleBlock;
+        if (existing.getBlock() instanceof ITentPartBlock partBlock
+                && partBlock.resolveCorePos(pos, existing).equals(this.worldPosition)) {
+            return existing.getBlock() instanceof TentPoleBlock || existing.getBlock() instanceof TentCoreBlock;
+        }
+        return existing.canBeReplaced();
     }
 
     private void damageHammer(ItemStack hammer, Player player, InteractionHand hand) {
@@ -1102,21 +1161,27 @@ public class TentCoreBlockEntity extends BlockEntity {
         // so it drops cleanly into the world via vanilla neighbor updates without being deleted.
         for (TentCanvasPart part : TentCanvasPart.values()) {
             BlockPos pos = TentGeometry.getCanvasPos(this.worldPosition, this.facing, this.tentType, part);
-            if (this.level.getBlockState(pos).getBlock() instanceof TentCanvasBlock) {
+            BlockState state = this.level.getBlockState(pos);
+            if (state.getBlock() instanceof TentCanvasBlock partBlock
+                    && partBlock.resolveCorePos(pos, state).equals(this.worldPosition)) {
                 this.level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
 
         for (TentCorner corner : TentCorner.values()) {
             BlockPos pos = TentGeometry.getCornerPos(this.worldPosition, this.facing, this.tentType, corner);
-            if (this.level.getBlockState(pos).getBlock() instanceof TentStakeBlock) {
+            BlockState state = this.level.getBlockState(pos);
+            if (state.getBlock() instanceof TentStakeBlock partBlock
+                    && partBlock.resolveCorePos(pos, state).equals(this.worldPosition)) {
                 this.level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
 
         for (TentPoleSlot slot : TentPoleSlot.values()) {
             BlockPos pos = TentGeometry.getPoleSlotPos(this.worldPosition, this.facing, this.tentType, slot);
-            if (this.level.getBlockState(pos).getBlock() instanceof TentPoleBlock) {
+            BlockState state = this.level.getBlockState(pos);
+            if (state.getBlock() instanceof TentPoleBlock partBlock
+                    && partBlock.resolveCorePos(pos, state).equals(this.worldPosition)) {
                 this.level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
@@ -1248,8 +1313,8 @@ public class TentCoreBlockEntity extends BlockEntity {
 
         this.ropesMask = tag.getByte(TAG_ROPES_MASK);
 
-        this.ropeItems.clear();
         if (tag.contains(TAG_ROPE_ITEMS, Tag.TAG_LIST)) {
+            this.ropeItems.clear();
             ListTag ropeList = tag.getList(TAG_ROPE_ITEMS, Tag.TAG_COMPOUND);
             for (int i = 0; i < ropeList.size(); i++) {
                 ItemStack stack = ItemStack.of(ropeList.getCompound(i));
@@ -1289,6 +1354,7 @@ public class TentCoreBlockEntity extends BlockEntity {
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag tag = saveWithoutMetadata();
+        tag.remove(TAG_ROPE_ITEMS);
         if (!this.activeRopeAnchors.isEmpty()) {
             CompoundTag anchorsTag = new CompoundTag();
             for (Map.Entry<UUID, TentAnchorNode> entry : this.activeRopeAnchors.entrySet()) {
