@@ -17,6 +17,7 @@ import com.pitchatent.tent.StakeStage;
 import com.pitchatent.tent.TentAnchorNode;
 import com.pitchatent.tent.TentCanvasPart;
 import com.pitchatent.tent.TentCorner;
+import com.pitchatent.tent.TentDoorState;
 import com.pitchatent.tent.TentGeometry;
 import com.pitchatent.tent.TentPoleEnd;
 import com.pitchatent.tent.TentPoleSlot;
@@ -43,6 +44,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -76,6 +78,9 @@ public class TentCoreBlockEntity extends BlockEntity {
     private static final String TAG_ROPES_MASK = "RopesMask";
     private static final String TAG_ROPE_ITEMS = "RopeItems";
     private static final String TAG_HAS_TARP = "HasTarp";
+    private static final String TAG_TARP_COLOR = "TarpColor";
+    private static final String TAG_FRONT_DOOR = "FrontDoor";
+    private static final String TAG_BACK_DOOR = "BackDoor";
     private static final String TAG_ACTIVE_ROPE_ANCHORS = "ActiveRopeAnchors";
 
     private static final DustParticleOptions ERROR_PARTICLE =
@@ -89,6 +94,10 @@ public class TentCoreBlockEntity extends BlockEntity {
     private byte ropesMask = 0;
     private final List<ItemStack> ropeItems = new ArrayList<>();
     private boolean hasTarp = false;
+    @Nullable
+    private DyeColor tarpColor = null;
+    private TentDoorState frontDoorState = TentDoorState.OPEN;
+    private TentDoorState backDoorState = TentDoorState.CLOSED;
 
     /**
      * Transient map of players currently stretching a rope from an anchor on this tent.
@@ -198,6 +207,19 @@ public class TentCoreBlockEntity extends BlockEntity {
 
     public boolean hasTarp() {
         return this.hasTarp;
+    }
+
+    @Nullable
+    public DyeColor getTarpColor() {
+        return this.tarpColor;
+    }
+
+    public TentDoorState getFrontDoorState() {
+        return this.frontDoorState;
+    }
+
+    public TentDoorState getBackDoorState() {
+        return this.backDoorState;
     }
 
     public boolean isDisassembling() {
@@ -562,11 +584,15 @@ public class TentCoreBlockEntity extends BlockEntity {
             return InteractionResult.FAIL;
         }
 
+        DyeColor appliedColor = CanvasTarpItem.getColor(stack);
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
         }
 
         this.hasTarp = true;
+        this.tarpColor = appliedColor;
+        this.frontDoorState = TentDoorState.OPEN;
+        this.backDoorState = TentDoorState.CLOSED;
         this.stage = TentStage.TARP_TENSION;
 
         placeOrUpdateAllCanvas(false);
@@ -674,16 +700,78 @@ public class TentCoreBlockEntity extends BlockEntity {
         }
     }
 
+    public InteractionResult handleDoorInteract(boolean isFront, Player player) {
+        if (this.level == null || this.stage != TentStage.COMPLETE) {
+            return InteractionResult.PASS;
+        }
+        if (this.level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+
+        TentDoorState nextState;
+        if (isFront) {
+            this.frontDoorState = this.frontDoorState.next();
+            nextState = this.frontDoorState;
+            updateDoorPair(TentCanvasPart.FRONT_L, TentCanvasPart.FRONT_R, nextState);
+        } else {
+            this.backDoorState = this.backDoorState.next();
+            nextState = this.backDoorState;
+            updateDoorPair(TentCanvasPart.BACK_L, TentCanvasPart.BACK_R, nextState);
+        }
+
+        float pitch = switch (nextState) {
+            case OPEN -> 1.15F;
+            case PARTIAL -> 1.0F;
+            case CLOSED -> 0.85F;
+        };
+        BlockPos soundPos = TentGeometry.getPoleBasePos(
+                this.worldPosition, this.facing, this.tentType, isFront ? TentPoleEnd.FRONT : TentPoleEnd.BACK
+        );
+        this.level.playSound(null, soundPos, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.8F, pitch);
+        this.level.playSound(null, soundPos, SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.BLOCKS, 0.65F, pitch);
+
+        String sideKey = isFront ? "message.pitchatent.door_front" : "message.pitchatent.door_back";
+        player.displayClientMessage(
+                Component.translatable(
+                        "message.pitchatent.door_toggled",
+                        Component.translatable(sideKey),
+                        Component.translatable(nextState.getTranslationKey())
+                ),
+                true
+        );
+
+        syncToClient();
+        return InteractionResult.CONSUME;
+    }
+
+    private void updateDoorPair(TentCanvasPart left, TentCanvasPart right, TentDoorState doorState) {
+        if (this.level == null) {
+            return;
+        }
+        boolean tensioned = this.stage == TentStage.COMPLETE;
+        for (TentCanvasPart part : new TentCanvasPart[]{left, right}) {
+            BlockPos pos = TentGeometry.getCanvasPos(this.worldPosition, this.facing, this.tentType, part);
+            BlockState state = ModBlocks.TENT_CANVAS.get().defaultBlockState()
+                    .setValue(TentCanvasBlock.FACING, this.facing)
+                    .setValue(TentCanvasBlock.PART, part)
+                    .setValue(TentCanvasBlock.TENSIONED, tensioned)
+                    .setValue(TentCanvasBlock.DOOR_STATE, doorState);
+            this.level.setBlock(pos, state, Block.UPDATE_ALL);
+        }
+    }
+
     private void placeOrUpdateAllCanvas(boolean tensioned) {
         if (this.level == null) {
             return;
         }
         for (TentCanvasPart part : TentCanvasPart.values()) {
             BlockPos pos = TentGeometry.getCanvasPos(this.worldPosition, this.facing, this.tentType, part);
+            TentDoorState doorState = part.isFrontDoor() ? this.frontDoorState : this.backDoorState;
             BlockState canvasState = ModBlocks.TENT_CANVAS.get().defaultBlockState()
                     .setValue(TentCanvasBlock.FACING, this.facing)
                     .setValue(TentCanvasBlock.PART, part)
-                    .setValue(TentCanvasBlock.TENSIONED, tensioned);
+                    .setValue(TentCanvasBlock.TENSIONED, tensioned)
+                    .setValue(TentCanvasBlock.DOOR_STATE, doorState);
             this.level.setBlock(pos, canvasState, Block.UPDATE_ALL);
         }
     }
@@ -964,7 +1052,7 @@ public class TentCoreBlockEntity extends BlockEntity {
         }
 
         if (this.hasTarp) {
-            drops.add(new ItemStack(ModItems.CANVAS_TARP.get(), 1));
+            drops.add(CanvasTarpItem.setColor(new ItemStack(ModItems.CANVAS_TARP.get(), 1), this.tarpColor));
         }
 
         // Clear immediately before block removal so re-entry can never duplicate drops
@@ -973,6 +1061,9 @@ public class TentCoreBlockEntity extends BlockEntity {
         this.ropesMask = 0;
         this.ropeItems.clear();
         this.hasTarp = false;
+        this.tarpColor = null;
+        this.frontDoorState = TentDoorState.OPEN;
+        this.backDoorState = TentDoorState.CLOSED;
 
         return drops;
     }
@@ -1127,6 +1218,11 @@ public class TentCoreBlockEntity extends BlockEntity {
         }
         tag.put(TAG_ROPE_ITEMS, ropeList);
         tag.putBoolean(TAG_HAS_TARP, this.hasTarp);
+        if (this.tarpColor != null) {
+            tag.putString(TAG_TARP_COLOR, this.tarpColor.getName());
+        }
+        tag.putString(TAG_FRONT_DOOR, this.frontDoorState.getSerializedName());
+        tag.putString(TAG_BACK_DOOR, this.backDoorState.getSerializedName());
     }
 
     @Override
@@ -1163,6 +1259,15 @@ public class TentCoreBlockEntity extends BlockEntity {
         }
 
         this.hasTarp = tag.getBoolean(TAG_HAS_TARP);
+        this.tarpColor = tag.contains(TAG_TARP_COLOR, Tag.TAG_STRING)
+                ? DyeColor.byName(tag.getString(TAG_TARP_COLOR), null)
+                : null;
+        this.frontDoorState = tag.contains(TAG_FRONT_DOOR, Tag.TAG_STRING)
+                ? TentDoorState.fromSerializedName(tag.getString(TAG_FRONT_DOOR), TentDoorState.OPEN)
+                : TentDoorState.OPEN;
+        this.backDoorState = tag.contains(TAG_BACK_DOOR, Tag.TAG_STRING)
+                ? TentDoorState.fromSerializedName(tag.getString(TAG_BACK_DOOR), TentDoorState.CLOSED)
+                : TentDoorState.CLOSED;
 
         this.activeRopeAnchors.clear();
         if (tag.contains(TAG_ACTIVE_ROPE_ANCHORS, Tag.TAG_COMPOUND)) {

@@ -201,6 +201,9 @@ public enum TentType implements StringRepresentable {
         map.put(TentCanvasPart.WALL_R1, new Vec3i(2, 0, 1));
         map.put(TentCanvasPart.WALL_R2, new Vec3i(2, 0, 2));
 
+        map.put(TentCanvasPart.FRONT_L, new Vec3i(-1, 0, 0));
+        map.put(TentCanvasPart.FRONT_R, new Vec3i(1, 0, 0));
+
         map.put(TentCanvasPart.BACK_L, new Vec3i(-1, 0, 3));
         map.put(TentCanvasPart.BACK_R, new Vec3i(1, 0, 3));
 

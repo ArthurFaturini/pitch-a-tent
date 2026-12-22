@@ -4,9 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.pitchatent.PitchATentMod;
 import com.pitchatent.blockentity.TentCoreBlockEntity;
+import com.pitchatent.item.CanvasTarpItem;
 import com.pitchatent.tent.StakeStage;
 import com.pitchatent.tent.TentAnchorNode;
 import com.pitchatent.tent.TentCorner;
+import com.pitchatent.tent.TentDoorState;
 import com.pitchatent.tent.TentGeometry;
 import com.pitchatent.tent.TentRopeEdge;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -30,8 +32,8 @@ import java.util.UUID;
 
 /**
  * Renders the 3D taut ropes (1 ridgeline + 4 guy-lines), live in-hand guide ropes,
- * and the continuous A-Frame canvas canopy (roof slopes, side skirts, closed triangular back wall,
- * front doorway trim, and per-corner tie-down tensioning) with clean world lighting and vertex color tinting.
+ * and the continuous A-Frame canvas canopy (roof slopes, side skirts, 16 dye colors,
+ * and independent 3-state front & rear interactive door flaps).
  */
 public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity> {
     private static final ResourceLocation ROPE_TEXTURE =
@@ -43,20 +45,12 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
     private static final double GUIDE_ROPE_RADIUS = 0.017;
     private static final int GUIDE_SEGMENTS = 6;
 
-    // Neutral base texture tinted via vertex color (expedition olive green by default — Phase 4 ready for 16 dye colors).
-    private static final float DEFAULT_TENT_R = 128.0F / 255.0F;
-    private static final float DEFAULT_TENT_G = 148.0F / 255.0F;
-    private static final float DEFAULT_TENT_B = 96.0F / 255.0F;
-
-    private static final float TRIM_R = 82.0F / 255.0F;
-    private static final float TRIM_G = 94.0F / 255.0F;
-    private static final float TRIM_B = 62.0F / 255.0F;
-
     // Tent A-Frame dimensions in local space (lx=0 centerline, lz=0 front pole, lz=3 back pole, ly=0 ground).
     // Pole hammered top ends cleanly at ly=2.00; canvas apex sits right on top at ly=2.06 (no poke-through).
     private static final double Z_FRONT = -0.08;
     private static final double Z_BACK = 3.08;
-    private static final double Z_BACK_WALL = 3.04;
+    private static final double Z_FRONT_DOOR = -0.04;
+    private static final double Z_BACK_DOOR = 3.04;
     private static final double RIDGE_Y_TIGHT = 2.06;
     private static final double RIDGE_Y_LOOSE = 2.02;
 
@@ -137,7 +131,7 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
             }
         }
 
-        // 2. Render continuous A-Frame canvas canopy & corner tie-down straps
+        // 2. Render continuous A-Frame canvas canopy & interactive front/back doors
         if (hasTarp) {
             renderCanvasCanopy(blockEntity, level, corePos, facing, poseStack, bufferSource);
         }
@@ -162,14 +156,21 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
         double tBR = blockEntity.getStakeStage(TentCorner.BR) == StakeStage.TARP_TIGHT ? 1.0 : 0.0;
         boolean allTight = tFL > 0.5 && tFR > 0.5 && tBL > 0.5 && tBR > 0.5;
 
-        // Sample reliable open-air lighting around and inside the tent (never inside solid ground/blocks)
         int exteriorLight = sampleSafeExteriorLight(level, corePos, facing);
         int interiorLight = sampleInteriorLight(level, corePos, facing);
 
-        // Base canvas color (slightly warmer/softer when loose, crisp expedition olive when tight)
-        float baseR = allTight ? DEFAULT_TENT_R : Math.min(1.0F, DEFAULT_TENT_R * 1.12F);
-        float baseG = allTight ? DEFAULT_TENT_G : Math.min(1.0F, DEFAULT_TENT_G * 1.03F);
-        float baseB = allTight ? DEFAULT_TENT_B : Math.min(1.0F, DEFAULT_TENT_B * 1.05F);
+        int tintRgb = CanvasTarpItem.getTintRgb(blockEntity.getTarpColor());
+        float rawR = ((tintRgb >> 16) & 0xFF) / 255.0F;
+        float rawG = ((tintRgb >> 8) & 0xFF) / 255.0F;
+        float rawB = (tintRgb & 0xFF) / 255.0F;
+
+        float baseR = allTight ? rawR : Math.min(1.0F, rawR * 1.08F);
+        float baseG = allTight ? rawG : Math.min(1.0F, rawG * 1.03F);
+        float baseB = allTight ? rawB : Math.min(1.0F, rawB * 1.03F);
+
+        float trimR = rawR * 0.65F;
+        float trimG = rawG * 0.65F;
+        float trimB = rawB * 0.65F;
 
         double ridgeY = allTight ? RIDGE_Y_TIGHT : RIDGE_Y_LOOSE;
 
@@ -178,18 +179,20 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
         Matrix4f mat = pose.pose();
         Matrix3f normMat = pose.normal();
 
-        // Left slope (-X) & right slope (+X): smooth 4-strip curved drape when loose, razor-straight 45° plane when tight
+        // Left & right roof slopes + lower mud-skirts
         renderRoofSlope(mat, normMat, canvas, facing, -1.0, ridgeY, tFL, tBL, baseR, baseG, baseB, exteriorLight, interiorLight);
         renderRoofSlope(mat, normMat, canvas, facing, +1.0, ridgeY, tFR, tBR, baseR, baseG, baseB, exteriorLight, interiorLight);
 
-        // Crisp dark-olive reinforced ridge seam cap along the apex
-        renderRidgeCap(mat, normMat, canvas, facing, ridgeY, exteriorLight);
+        // Reinforced ridge seam cap matching the tent's color palette
+        renderRidgeCap(mat, normMat, canvas, facing, ridgeY, trimR, trimG, trimB, exteriorLight);
 
-        // Closed triangular back wall (dz=3, sealed cleanly behind the back pole with zero gaps)
-        renderBackWall(mat, normMat, canvas, facing, ridgeY, tBL, tBR, baseR, baseG, baseB, exteriorLight, interiorLight);
+        // Interactive Front Door (lz = Z_FRONT_DOOR, outward = -1)
+        renderEndDoor(mat, normMat, canvas, facing, Z_FRONT_DOOR, -1.0, ridgeY, tFL, tFR,
+                blockEntity.getFrontDoorState(), baseR, baseG, baseB, trimR, trimG, trimB, exteriorLight, interiorLight);
 
-        // Subtle rolled-back expedition trim along the open front entrance eaves
-        renderFrontEntranceTrim(mat, normMat, canvas, facing, ridgeY, tFL, tFR, exteriorLight);
+        // Interactive Back Door (lz = Z_BACK_DOOR, outward = +1)
+        renderEndDoor(mat, normMat, canvas, facing, Z_BACK_DOOR, +1.0, ridgeY, tBL, tBR,
+                blockEntity.getBackDoorState(), baseR, baseG, baseB, trimR, trimG, trimB, exteriorLight, interiorLight);
     }
 
     private void renderRoofSlope(
@@ -213,7 +216,6 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
         double sagFront = (1.0 - tFront) * 0.16;
         double sagBack = (1.0 - tBack) * 0.16;
 
-        // Slight directional shade difference between left/right slopes for clean Vanilla-style 3D readability
         float outerShade = sideSign < 0 ? 0.96F : 0.91F;
         float innerShade = 0.76F;
 
@@ -236,7 +238,6 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
             Vec3 pB1 = localToRel(facing, xB1, yB1, Z_BACK);
             Vec3 pB0 = localToRel(facing, xB0, yB0, Z_BACK);
 
-            // Outer roof surface (explicit outward-upward normal so left & right slopes shade identically)
             Vec3 outerNormal = localDir(facing, sideSign * 0.707, 0.707, 0.0);
             float v0 = (float) (u0 * 2.0);
             float v1 = (float) (u1 * 2.0);
@@ -244,7 +245,6 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
                     0.0F, 3.0F, v0, v1,
                     baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
 
-            // Cozy inner roof surface offset slightly inward to avoid Z-fighting and receive interior lantern light
             Vec3 inShift = localDir(facing, -sideSign * INNER_OFFSET * 0.7, -INNER_OFFSET * 0.7, 0.0);
             Vec3 innerNormal = new Vec3(0.0, 1.0, 0.0);
             addQuadWithNormal(mat, normMat, consumer,
@@ -253,7 +253,6 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
                     baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
         }
 
-        // Short side mud-skirt dropping from eave down near the ground
         double skirtXFront = sideSign * lerp(SKIRT_X_LOOSE, SKIRT_X_TIGHT, tFront);
         double skirtYFront = lerp(SKIRT_Y_LOOSE, SKIRT_Y_TIGHT, tFront);
         double skirtXBack = sideSign * lerp(SKIRT_X_LOOSE, SKIRT_X_TIGHT, tBack);
@@ -283,6 +282,7 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
             VertexConsumer consumer,
             Direction facing,
             double ridgeY,
+            float trimR, float trimG, float trimB,
             int exteriorLight
     ) {
         double halfW = 0.055;
@@ -298,104 +298,139 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
 
         Vec3 upNormal = new Vec3(0.0, 1.0, 0.0);
         addQuadWithNormal(mat, normMat, consumer, fT, fL, bL, bT, upNormal,
-                0.0F, 3.0F, 0.0F, 0.25F, TRIM_R, TRIM_G, TRIM_B, exteriorLight);
+                0.0F, 3.0F, 0.0F, 0.25F, trimR, trimG, trimB, exteriorLight);
         addQuadWithNormal(mat, normMat, consumer, fR, fT, bT, bR, upNormal,
-                0.0F, 3.0F, 0.0F, 0.25F, TRIM_R * 0.94F, TRIM_G * 0.94F, TRIM_B * 0.94F, exteriorLight);
+                0.0F, 3.0F, 0.0F, 0.25F, trimR * 0.94F, trimG * 0.94F, trimB * 0.94F, exteriorLight);
     }
 
     /**
-     * Renders a completely sealed triangular/pentagonal A-Frame back wall at Z_BACK_WALL,
-     * following the exact left & right eave positions so there are never any gaps or artifacts.
+     * Renders either the front (outSign = -1) or rear (outSign = +1) triangular end doorway
+     * in all 3 interactive states: OPEN (rolled-back outer trim), PARTIAL (parted curtains),
+     * or CLOSED (fully sealed A-Frame pentagon with center overlap seam).
      */
-    private void renderBackWall(
+    private void renderEndDoor(
             Matrix4f mat,
             Matrix3f normMat,
             VertexConsumer consumer,
             Direction facing,
+            double zPlane,
+            double outSign,
             double ridgeY,
-            double tBL,
-            double tBR,
+            double tL,
+            double tR,
+            TentDoorState doorState,
             float baseR, float baseG, float baseB,
+            float trimR, float trimG, float trimB,
             int exteriorLight,
             int interiorLight
     ) {
-        double eaveXL = -lerp(EAVE_X_LOOSE, EAVE_X_TIGHT, tBL);
-        double eaveYL = lerp(EAVE_Y_LOOSE, EAVE_Y_TIGHT, tBL);
-        double skirtXL = -lerp(SKIRT_X_LOOSE, SKIRT_X_TIGHT, tBL);
-        double skirtYL = lerp(SKIRT_Y_LOOSE, SKIRT_Y_TIGHT, tBL);
+        double eaveXL = -lerp(EAVE_X_LOOSE, EAVE_X_TIGHT, tL);
+        double eaveYL = lerp(EAVE_Y_LOOSE, EAVE_Y_TIGHT, tL);
+        double skirtXL = -lerp(SKIRT_X_LOOSE, SKIRT_X_TIGHT, tL);
+        double skirtYL = lerp(SKIRT_Y_LOOSE, SKIRT_Y_TIGHT, tL);
 
-        double eaveXR = lerp(EAVE_X_LOOSE, EAVE_X_TIGHT, tBR);
-        double eaveYR = lerp(EAVE_Y_LOOSE, EAVE_Y_TIGHT, tBR);
-        double skirtXR = lerp(SKIRT_X_LOOSE, SKIRT_X_TIGHT, tBR);
-        double skirtYR = lerp(SKIRT_Y_LOOSE, SKIRT_Y_TIGHT, tBR);
+        double eaveXR = lerp(EAVE_X_LOOSE, EAVE_X_TIGHT, tR);
+        double eaveYR = lerp(EAVE_Y_LOOSE, EAVE_Y_TIGHT, tR);
+        double skirtXR = lerp(SKIRT_X_LOOSE, SKIRT_X_TIGHT, tR);
+        double skirtYR = lerp(SKIRT_Y_LOOSE, SKIRT_Y_TIGHT, tR);
 
-        double bottomCenterY = Math.min(skirtYL, skirtYR);
+        double bottomY = Math.min(skirtYL, skirtYR);
+        float outerShade = 0.90F;
+        float innerShade = 0.78F;
 
-        Vec3 top = localToRel(facing, 0.0, ridgeY - 0.01, Z_BACK_WALL);
-        Vec3 botC = localToRel(facing, 0.0, bottomCenterY, Z_BACK_WALL);
-        Vec3 eL = localToRel(facing, eaveXL, eaveYL, Z_BACK_WALL);
-        Vec3 sL = localToRel(facing, skirtXL, skirtYL, Z_BACK_WALL);
-        Vec3 eR = localToRel(facing, eaveXR, eaveYR, Z_BACK_WALL);
-        Vec3 sR = localToRel(facing, skirtXR, skirtYR, Z_BACK_WALL);
+        Vec3 outNormal = localDir(facing, 0.0, 0.35, outSign * 0.93);
+        Vec3 inNormal = new Vec3(0.0, 1.0, 0.0);
+        Vec3 inShift = localDir(facing, 0.0, 0.0, -outSign * INNER_OFFSET);
 
-        float backOuterShade = 0.90F;
-        float backInnerShade = 0.78F;
-        Vec3 backOutNormal = localDir(facing, 0.0, 0.35, 0.93);
-        Vec3 backInNormal = new Vec3(0.0, 1.0, 0.0);
+        Vec3 top = localToRel(facing, 0.0, ridgeY - 0.01, zPlane);
+        Vec3 eL = localToRel(facing, eaveXL, eaveYL, zPlane);
+        Vec3 sL = localToRel(facing, skirtXL, skirtYL, zPlane);
+        Vec3 eR = localToRel(facing, eaveXR, eaveYR, zPlane);
+        Vec3 sR = localToRel(facing, skirtXR, skirtYR, zPlane);
 
-        // Left half of closed back wall (quad: top -> eaveL -> skirtL -> botCenter)
-        addQuadWithNormal(mat, normMat, consumer, top, eL, sL, botC, backOutNormal,
-                0.0F, 2.0F, 0.0F, 2.0F,
-                baseR * backOuterShade, baseG * backOuterShade, baseB * backOuterShade, exteriorLight);
-        // Right half of closed back wall (quad: top -> botCenter -> skirtR -> eaveR)
-        addQuadWithNormal(mat, normMat, consumer, top, botC, sR, eR, backOutNormal,
-                0.0F, 2.0F, 0.0F, 2.0F,
-                baseR * backOuterShade, baseG * backOuterShade, baseB * backOuterShade, exteriorLight);
+        if (doorState == TentDoorState.CLOSED) {
+            Vec3 botC = localToRel(facing, 0.0, bottomY, zPlane);
 
-        // Interior face of back wall (lit by interior lantern light)
-        Vec3 inShift = localDir(facing, 0.0, 0.0, -INNER_OFFSET);
-        addQuadWithNormal(mat, normMat, consumer,
-                top.add(inShift), botC.add(inShift), sL.add(inShift), eL.add(inShift), backInNormal,
-                0.0F, 2.0F, 0.0F, 2.0F,
-                baseR * backInnerShade, baseG * backInnerShade, baseB * backInnerShade, interiorLight);
-        addQuadWithNormal(mat, normMat, consumer,
-                top.add(inShift), eR.add(inShift), sR.add(inShift), botC.add(inShift), backInNormal,
-                0.0F, 2.0F, 0.0F, 2.0F,
-                baseR * backInnerShade, baseG * backInnerShade, baseB * backInnerShade, interiorLight);
-    }
+            // Sealed left & right halves
+            addQuadWithNormal(mat, normMat, consumer, top, eL, sL, botC, outNormal,
+                    0.0F, 2.0F, 0.0F, 2.0F,
+                    baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+            addQuadWithNormal(mat, normMat, consumer, top, botC, sR, eR, outNormal,
+                    0.0F, 2.0F, 0.0F, 2.0F,
+                    baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
 
-    private void renderFrontEntranceTrim(
-            Matrix4f mat,
-            Matrix3f normMat,
-            VertexConsumer consumer,
-            Direction facing,
-            double ridgeY,
-            double tFL,
-            double tFR,
-            int exteriorLight
-    ) {
-        double eaveXL = -lerp(EAVE_X_LOOSE, EAVE_X_TIGHT, tFL);
-        double eaveYL = lerp(EAVE_Y_LOOSE, EAVE_Y_TIGHT, tFL);
-        double eaveXR = lerp(EAVE_X_LOOSE, EAVE_X_TIGHT, tFR);
-        double eaveYR = lerp(EAVE_Y_LOOSE, EAVE_Y_TIGHT, tFR);
+            // Subtle vertical center flap overlap / zipper trim on the outside
+            double zSeam = zPlane + outSign * 0.008;
+            Vec3 seamTL = localToRel(facing, -0.032, ridgeY - 0.02, zSeam);
+            Vec3 seamBL = localToRel(facing, -0.032, bottomY, zSeam);
+            Vec3 seamBR = localToRel(facing, 0.032, bottomY, zSeam);
+            Vec3 seamTR = localToRel(facing, 0.032, ridgeY - 0.02, zSeam);
+            addQuadWithNormal(mat, normMat, consumer, seamTL, seamBL, seamBR, seamTR, outNormal,
+                    0.0F, 0.15F, 0.0F, 2.0F, trimR, trimG, trimB, exteriorLight);
 
-        double zTrim = Z_FRONT + 0.02;
+            // Interior faces
+            addQuadWithNormal(mat, normMat, consumer,
+                    top.add(inShift), botC.add(inShift), sL.add(inShift), eL.add(inShift), inNormal,
+                    0.0F, 2.0F, 0.0F, 2.0F,
+                    baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
+            addQuadWithNormal(mat, normMat, consumer,
+                    top.add(inShift), eR.add(inShift), sR.add(inShift), botC.add(inShift), inNormal,
+                    0.0F, 2.0F, 0.0F, 2.0F,
+                    baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
+            return;
+        }
+
+        if (doorState == TentDoorState.PARTIAL) {
+            // Half-open parted flaps leaving a comfortable ~1.36-block center doorway
+            double zParted = zPlane + outSign * 0.05;
+            Vec3 topPartL = localToRel(facing, -0.14, ridgeY - 0.18, zParted);
+            Vec3 botPartL = localToRel(facing, -0.72, bottomY + 0.02, zParted);
+            Vec3 topPartR = localToRel(facing, 0.14, ridgeY - 0.18, zParted);
+            Vec3 botPartR = localToRel(facing, 0.72, bottomY + 0.02, zParted);
+
+            // Left parted flap (outer + inner)
+            addQuadWithNormal(mat, normMat, consumer, top, eL, sL, botPartL, outNormal,
+                    0.0F, 1.5F, 0.0F, 2.0F,
+                    baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+            addQuadWithNormal(mat, normMat, consumer, top, botPartL, topPartL, top, outNormal,
+                    0.0F, 0.4F, 0.0F, 1.5F, trimR, trimG, trimB, exteriorLight);
+            addQuadWithNormal(mat, normMat, consumer,
+                    top.add(inShift), botPartL.add(inShift), sL.add(inShift), eL.add(inShift), inNormal,
+                    0.0F, 1.5F, 0.0F, 2.0F,
+                    baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
+
+            // Right parted flap (outer + inner)
+            addQuadWithNormal(mat, normMat, consumer, top, botPartR, sR, eR, outNormal,
+                    0.0F, 1.5F, 0.0F, 2.0F,
+                    baseR * outerShade, baseG * outerShade, baseB * outerShade, exteriorLight);
+            addQuadWithNormal(mat, normMat, consumer, top, topPartR, botPartR, top, outNormal,
+                    0.0F, 0.4F, 0.0F, 1.5F, trimR, trimG, trimB, exteriorLight);
+            addQuadWithNormal(mat, normMat, consumer,
+                    top.add(inShift), eR.add(inShift), sR.add(inShift), botPartR.add(inShift), inNormal,
+                    0.0F, 1.5F, 0.0F, 2.0F,
+                    baseR * innerShade, baseG * innerShade, baseB * innerShade, interiorLight);
+            return;
+        }
+
+        // OPEN: neatly rolled/tied-back narrow canvas trim framing the outer slopes
         double trimDrop = 0.14;
-        Vec3 frontNormal = localDir(facing, 0.0, 0.35, -0.93);
+        Vec3 topIn = localToRel(facing, 0.0, ridgeY - trimDrop, zPlane);
+        Vec3 eLIn = localToRel(facing, eaveXL * 0.82, eaveYL - 0.04, zPlane);
+        Vec3 sLIn = localToRel(facing, skirtXL * 0.84, skirtYL, zPlane);
+        Vec3 eRIn = localToRel(facing, eaveXR * 0.82, eaveYR - 0.04, zPlane);
+        Vec3 sRIn = localToRel(facing, skirtXR * 0.84, skirtYR, zPlane);
 
-        // Subtle dark-trim rolled flaps framing the upper-outer front edges without blocking the wide doorway
-        Vec3 top = localToRel(facing, 0.0, ridgeY - 0.01, zTrim);
-        Vec3 topIn = localToRel(facing, 0.0, ridgeY - trimDrop, zTrim);
+        // Left rolled-back trim + lower tie corner
+        addQuadWithNormal(mat, normMat, consumer, top, eL, eLIn, topIn, outNormal,
+                0.0F, 2.0F, 0.0F, 0.35F, trimR, trimG, trimB, exteriorLight);
+        addQuadWithNormal(mat, normMat, consumer, eL, sL, sLIn, eLIn, outNormal,
+                0.0F, 0.4F, 0.0F, 0.6F, trimR, trimG, trimB, exteriorLight);
 
-        Vec3 eL = localToRel(facing, eaveXL, eaveYL, zTrim);
-        Vec3 eLIn = localToRel(facing, eaveXL * 0.84, eaveYL - 0.04, zTrim);
-        addQuadWithNormal(mat, normMat, consumer, top, eL, eLIn, topIn, frontNormal,
-                0.0F, 2.0F, 0.0F, 0.35F, TRIM_R, TRIM_G, TRIM_B, exteriorLight);
-
-        Vec3 eR = localToRel(facing, eaveXR, eaveYR, zTrim);
-        Vec3 eRIn = localToRel(facing, eaveXR * 0.84, eaveYR - 0.04, zTrim);
-        addQuadWithNormal(mat, normMat, consumer, top, topIn, eRIn, eR, frontNormal,
-                0.0F, 2.0F, 0.0F, 0.35F, TRIM_R, TRIM_G, TRIM_B, exteriorLight);
+        // Right rolled-back trim + lower tie corner
+        addQuadWithNormal(mat, normMat, consumer, top, topIn, eRIn, eR, outNormal,
+                0.0F, 2.0F, 0.0F, 0.35F, trimR, trimG, trimB, exteriorLight);
+        addQuadWithNormal(mat, normMat, consumer, eR, eRIn, sRIn, sR, outNormal,
+                0.0F, 0.4F, 0.0F, 0.6F, trimR, trimG, trimB, exteriorLight);
     }
 
     private static int sampleSafeExteriorLight(Level level, BlockPos corePos, Direction facing) {
