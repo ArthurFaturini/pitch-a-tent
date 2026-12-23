@@ -36,7 +36,8 @@ public final class ClientEvents {
                 (stack, tintIndex) -> tintIndex == 0
                         ? CanvasTarpItem.getTintRgb(CanvasTarpItem.getColor(stack))
                         : 0xFFFFFF,
-                ModItems.CANVAS_TARP.get()
+                ModItems.CANVAS_TARP.get(),
+                ModItems.GROUNDSHEET.get()
         );
     }
 

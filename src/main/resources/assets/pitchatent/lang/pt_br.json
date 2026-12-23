@@ -9,6 +9,7 @@
   "item.pitchatent.tent_stake": "Estaca de Barraca",
   "item.pitchatent.tent_pole": "Vara de Barraca",
   "item.pitchatent.canvas_tarp": "Lona de Barraca",
+  "item.pitchatent.groundsheet": "Lona de Chão",
 
   "block.pitchatent.tent_core": "Núcleo da Barraca",
   "block.pitchatent.tent_stake": "Estaca de Barraca",
@@ -20,6 +21,7 @@
   "tooltip.pitchatent.tent_stake": "Botão Direito em terreno plano para iniciar uma barraca A-Frame (4 necessárias).",
   "tooltip.pitchatent.tent_pole": "Forma os mastros frontal e traseiro da barraca (2 necessários).",
   "tooltip.pitchatent.canvas_tarp": "Cobre a estrutura de cordas e se prende às 4 estacas dos cantos. Pode ser tingida na bancada.",
+  "tooltip.pitchatent.groundsheet": "Botão Direito em uma barraca montada para estender o forro interno. Shift + Botão Direito em um mastro ou lateral com a mão vazia para retirar.",
   "tooltip.pitchatent.canvas_tarp_color_default": "Cor: Verde-Oliva Natural",
   "tooltip.pitchatent.canvas_tarp_color": "Cor: %s",
 
@@ -76,5 +78,6 @@
   "message.pitchatent.corner_tightened": "Canto preso e tensionado (%s/%s).",
   "message.pitchatent.corner_already_tight": "Este canto já está preso (%s/%s).",
   "message.pitchatent.tent_complete": "Barraca A-Frame montada e tensionada!",
-  "message.pitchatent.tent_disassembled_full": "Barraca desmontada (%s estacas, %s mastros, %s cordas, %s lona)."
+  "message.pitchatent.tent_disassembled_full": "Barraca desmontada (%s estacas, %s mastros, %s cordas, %s lona).",
+  "message.pitchatent.tent_disassembled_with_groundsheet": "Barraca desmontada (%s estacas, %s mastros, %s cordas, %s lona, 1 lona de chão)."
 }

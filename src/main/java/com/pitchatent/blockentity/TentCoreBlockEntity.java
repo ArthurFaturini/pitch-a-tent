@@ -8,11 +8,13 @@ import com.pitchatent.block.TentPoleBlock;
 import com.pitchatent.block.TentStakeBlock;
 import com.pitchatent.item.CampingHammerItem;
 import com.pitchatent.item.CanvasTarpItem;
+import com.pitchatent.item.GroundsheetItem;
 import com.pitchatent.item.TentPoleItem;
 import com.pitchatent.item.TentStakeItem;
 import com.pitchatent.registry.ModBlockEntities;
 import com.pitchatent.registry.ModBlocks;
 import com.pitchatent.registry.ModItems;
+import com.pitchatent.tent.GroundsheetState;
 import com.pitchatent.tent.PoleStage;
 import com.pitchatent.tent.RopeSessionManager;
 import com.pitchatent.tent.StakeStage;
@@ -29,6 +31,7 @@ import com.pitchatent.tent.TentStage;
 import com.pitchatent.tent.TentType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -65,6 +68,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -107,6 +111,7 @@ public class TentCoreBlockEntity extends BlockEntity {
     private boolean hasTarp = false;
     @Nullable
     private DyeColor tarpColor = null;
+    private final GroundsheetState groundsheet = new GroundsheetState();
     private TentDoorState frontDoorState = TentDoorState.OPEN;
     private TentDoorState backDoorState = TentDoorState.CLOSED;
 
@@ -231,6 +236,15 @@ public class TentCoreBlockEntity extends BlockEntity {
     @Nullable
     public DyeColor getTarpColor() {
         return this.tarpColor;
+    }
+
+    public boolean hasGroundsheet() {
+        return this.groundsheet.isInstalled();
+    }
+
+    @Nullable
+    public DyeColor getGroundsheetColor() {
+        return this.groundsheet.getColor();
     }
 
     public TentDoorState getFrontDoorState() {
@@ -368,6 +382,11 @@ public class TentCoreBlockEntity extends BlockEntity {
             return InteractionResult.sidedSuccess(this.level.isClientSide);
         }
 
+        if (current == StakeStage.TARP_TIGHT && this.stage == TentStage.COMPLETE
+                && !player.isShiftKeyDown() && stack.getItem() instanceof GroundsheetItem) {
+            return handleGroundsheetApply(player, stack);
+        }
+
         return InteractionResult.PASS;
     }
 
@@ -487,6 +506,9 @@ public class TentCoreBlockEntity extends BlockEntity {
                     );
                 }
                 return InteractionResult.sidedSuccess(this.level.isClientSide);
+            }
+            if (this.stage == TentStage.COMPLETE && !player.isShiftKeyDown() && stack.getItem() instanceof GroundsheetItem) {
+                return handleGroundsheetApply(player, stack);
             }
         }
 
@@ -780,6 +802,80 @@ public class TentCoreBlockEntity extends BlockEntity {
                     0.02
             );
         }
+    }
+
+    /**
+     * Installs or swaps the optional interior Groundsheet (floor tarp) on a COMPLETE tent.
+     * Same-color re-application is a silent no-op; Creative matches CanvasTarp behavior;
+     * feedback is purely diegetic (fabric sound, no ActionBar or chat text).
+     */
+    public InteractionResult handleGroundsheetApply(Player player, ItemStack stack) {
+        if (this.level == null || this.stage != TentStage.COMPLETE || !(stack.getItem() instanceof GroundsheetItem)) {
+            return InteractionResult.PASS;
+        }
+        DyeColor newColor = GroundsheetItem.getColor(stack);
+        if (this.groundsheet.isInstalled() && Objects.equals(this.groundsheet.getColor(), newColor)) {
+            return InteractionResult.PASS;
+        }
+        if (this.level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+
+        GroundsheetState.ApplyResult result = this.groundsheet.tryApply(newColor);
+        if (!result.changed()) {
+            return InteractionResult.PASS;
+        }
+
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+            if (result.hadPrevious()) {
+                ItemStack previous = GroundsheetItem.setColor(
+                        new ItemStack(ModItems.GROUNDSHEET.get(), 1),
+                        result.previousColor()
+                );
+                if (!player.getInventory().add(previous) && !previous.isEmpty()) {
+                    player.drop(previous, false);
+                }
+            }
+        }
+
+        BlockPos interiorPos = TentGeometry.toWorldPos(this.worldPosition, this.facing, new Vec3i(0, 0, 1));
+        this.level.playSound(null, interiorPos, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.95F, 0.95F);
+        syncToClient();
+        return InteractionResult.CONSUME;
+    }
+
+    /**
+     * Removes only the installed Groundsheet via Shift + Right-Click with an empty hand
+     * on a pole or sidewall of a COMPLETE tent, returning the exact colored item cleanly.
+     */
+    public InteractionResult handleGroundsheetRemove(Player player) {
+        if (this.level == null || this.stage != TentStage.COMPLETE || !this.groundsheet.isInstalled()) {
+            return InteractionResult.PASS;
+        }
+        if (this.level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+
+        GroundsheetState.RemoveResult result = this.groundsheet.remove();
+        if (!result.removed()) {
+            return InteractionResult.PASS;
+        }
+
+        if (!player.getAbilities().instabuild) {
+            ItemStack returned = GroundsheetItem.setColor(
+                    new ItemStack(ModItems.GROUNDSHEET.get(), 1),
+                    result.previousColor()
+            );
+            if (!player.getInventory().add(returned) && !returned.isEmpty()) {
+                player.drop(returned, false);
+            }
+        }
+
+        BlockPos interiorPos = TentGeometry.toWorldPos(this.worldPosition, this.facing, new Vec3i(0, 0, 1));
+        this.level.playSound(null, interiorPos, SoundEvents.WOOL_BREAK, SoundSource.BLOCKS, 0.85F, 0.95F);
+        syncToClient();
+        return InteractionResult.CONSUME;
     }
 
     public InteractionResult handleDoorInteract(boolean isFront, Player player) {
@@ -1149,6 +1245,7 @@ public class TentCoreBlockEntity extends BlockEntity {
         int poleCount = countPlacedPoles();
         int ropeCount = this.ropeItems.size();
         int tarpCount = this.hasTarp ? 1 : 0;
+        boolean hadGroundsheet = this.groundsheet.isInstalled();
         List<ItemStack> itemsToReturn = collectAndClearInvestedItems();
 
         removeAllTentBlocks();
@@ -1185,7 +1282,12 @@ public class TentCoreBlockEntity extends BlockEntity {
         }
 
         player.displayClientMessage(
-                Component.translatable("message.pitchatent.tent_disassembled_full", stakeCount, poleCount, ropeCount, tarpCount),
+                Component.translatable(
+                        hadGroundsheet
+                                ? "message.pitchatent.tent_disassembled_with_groundsheet"
+                                : "message.pitchatent.tent_disassembled_full",
+                        stakeCount, poleCount, ropeCount, tarpCount
+                ),
                 true
         );
     }
@@ -1236,6 +1338,14 @@ public class TentCoreBlockEntity extends BlockEntity {
 
         if (this.hasTarp) {
             drops.add(CanvasTarpItem.setColor(new ItemStack(ModItems.CANVAS_TARP.get(), 1), this.tarpColor));
+        }
+
+        GroundsheetState.RemoveResult removedGroundsheet = this.groundsheet.remove();
+        if (removedGroundsheet.removed()) {
+            drops.add(GroundsheetItem.setColor(
+                    new ItemStack(ModItems.GROUNDSHEET.get(), 1),
+                    removedGroundsheet.previousColor()
+            ));
         }
 
         // Clear immediately before block removal so re-entry can never duplicate drops
@@ -1419,6 +1529,7 @@ public class TentCoreBlockEntity extends BlockEntity {
         if (this.tarpColor != null) {
             tag.putString(TAG_TARP_COLOR, this.tarpColor.getName());
         }
+        this.groundsheet.save(tag);
         tag.putString(TAG_FRONT_DOOR, this.frontDoorState.getSerializedName());
         tag.putString(TAG_BACK_DOOR, this.backDoorState.getSerializedName());
     }
@@ -1482,6 +1593,7 @@ public class TentCoreBlockEntity extends BlockEntity {
         this.tarpColor = tag.contains(TAG_TARP_COLOR, Tag.TAG_STRING)
                 ? DyeColor.byName(tag.getString(TAG_TARP_COLOR), null)
                 : null;
+        this.groundsheet.load(tag);
         this.frontDoorState = tag.contains(TAG_FRONT_DOOR, Tag.TAG_STRING)
                 ? TentDoorState.fromSerializedName(tag.getString(TAG_FRONT_DOOR), TentDoorState.OPEN)
                 : TentDoorState.OPEN;

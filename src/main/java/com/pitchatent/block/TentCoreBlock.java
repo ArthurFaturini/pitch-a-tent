@@ -3,8 +3,10 @@ package com.pitchatent.block;
 import com.pitchatent.blockentity.TentCoreBlockEntity;
 import com.pitchatent.item.CampingHammerItem;
 import com.pitchatent.registry.ModItems;
+import com.pitchatent.tent.GroundsheetState;
 import com.pitchatent.tent.PoleStage;
 import com.pitchatent.tent.TentPoleEnd;
+import com.pitchatent.tent.TentStage;
 import com.pitchatent.tent.TentType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -96,11 +98,24 @@ public class TentCoreBlock extends Block implements EntityBlock, ITentPartBlock 
         }
 
         ItemStack stack = player.getItemInHand(hand);
-        if (player.isShiftKeyDown() && (stack.isEmpty() || stack.getItem() instanceof CampingHammerItem)) {
-            if (!level.isClientSide) {
-                core.disassemble(player);
+        if (player.isShiftKeyDown()) {
+            GroundsheetState.SneakAction action = GroundsheetState.resolveSneakAction(
+                    stack.getItem() instanceof CampingHammerItem,
+                    stack.isEmpty(),
+                    core.getStage() == TentStage.COMPLETE,
+                    core.hasGroundsheet(),
+                    true
+            );
+            if (action == GroundsheetState.SneakAction.DISASSEMBLE_TENT) {
+                if (!level.isClientSide) {
+                    core.disassemble(player);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            if (action == GroundsheetState.SneakAction.REMOVE_GROUNDSHEET) {
+                return core.handleGroundsheetRemove(player);
+            }
+            return InteractionResult.PASS;
         }
 
         return core.handlePoleInteract(TentPoleEnd.FRONT, player, hand, stack);

@@ -1,6 +1,7 @@
 package com.pitchatent.recipe;
 
 import com.pitchatent.item.CanvasTarpItem;
+import com.pitchatent.item.GroundsheetItem;
 import com.pitchatent.registry.ModRecipeSerializers;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
@@ -21,6 +22,10 @@ public class CanvasTarpDyeRecipe extends CustomRecipe {
         super(id, category);
     }
 
+    private static boolean isDyeableFabric(ItemStack stack) {
+        return stack.getItem() instanceof CanvasTarpItem || stack.getItem() instanceof GroundsheetItem;
+    }
+
     @Override
     public boolean matches(CraftingContainer container, Level level) {
         ItemStack tarp = ItemStack.EMPTY;
@@ -31,7 +36,7 @@ public class CanvasTarpDyeRecipe extends CustomRecipe {
             if (stack.isEmpty()) {
                 continue;
             }
-            if (stack.getItem() instanceof CanvasTarpItem) {
+            if (isDyeableFabric(stack)) {
                 if (!tarp.isEmpty()) {
                     return false;
                 }
@@ -61,7 +66,7 @@ public class CanvasTarpDyeRecipe extends CustomRecipe {
             if (stack.isEmpty()) {
                 continue;
             }
-            if (stack.getItem() instanceof CanvasTarpItem) {
+            if (isDyeableFabric(stack)) {
                 tarp = stack;
             } else {
                 DyeColor foundDye = DyeColor.getColor(stack);

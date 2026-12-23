@@ -7,6 +7,7 @@ import com.pitchatent.registry.ModBlocks;
 import com.pitchatent.registry.ModCreativeTabs;
 import com.pitchatent.registry.ModItems;
 import com.pitchatent.registry.ModRecipeSerializers;
+import com.pitchatent.tent.GroundsheetState;
 import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -47,13 +48,16 @@ public class PitchATentMod {
     }
 
     private static void registerCauldronInteractions() {
-        CauldronInteraction.WATER.put(ModItems.CANVAS_TARP.get(), (state, level, pos, player, hand, stack) -> {
+        CauldronInteraction washFabric = (state, level, pos, player, hand, stack) -> {
             if (CanvasTarpItem.getColor(stack) == null) {
                 return InteractionResult.PASS;
             }
             if (!level.isClientSide) {
                 if (stack.getCount() == 1) {
-                    CanvasTarpItem.setColor(stack, null);
+                    GroundsheetState.washColorTag(stack.getTag());
+                    if (stack.getTag() != null && stack.getTag().isEmpty()) {
+                        stack.setTag(null);
+                    }
                 } else {
                     ItemStack washed = CanvasTarpItem.setColor(stack.copyWithCount(1), null);
                     stack.shrink(1);
@@ -66,6 +70,8 @@ public class PitchATentMod {
                 level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.7F, 1.15F);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
-        });
+        };
+        CauldronInteraction.WATER.put(ModItems.CANVAS_TARP.get(), washFabric);
+        CauldronInteraction.WATER.put(ModItems.GROUNDSHEET.get(), washFabric);
     }
 }

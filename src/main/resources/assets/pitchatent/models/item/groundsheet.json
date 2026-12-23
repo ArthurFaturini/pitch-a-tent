@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "pitchatent:item/groundsheet_base",
+    "layer1": "pitchatent:item/groundsheet_overlay"
+  }
+}
