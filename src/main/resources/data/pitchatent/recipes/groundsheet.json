@@ -1,0 +1,20 @@
+{
+  "type": "pitchatent:canvas_tarp_crafting",
+  "category": "misc",
+  "group": "pitchatent:groundsheet",
+  "pattern": [
+    "WSW"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "item": "pitchatent:groundsheet",
+    "count": 1
+  }
+}

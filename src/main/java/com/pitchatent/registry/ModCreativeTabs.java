@@ -2,6 +2,7 @@ package com.pitchatent.registry;
 
 import com.pitchatent.PitchATentMod;
 import com.pitchatent.item.CanvasTarpItem;
+import com.pitchatent.item.GroundsheetItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -31,6 +32,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CANVAS_TARP.get());
                         for (DyeColor color : DyeColor.values()) {
                             output.accept(CanvasTarpItem.setColor(new ItemStack(ModItems.CANVAS_TARP.get()), color));
+                        }
+                        output.accept(ModItems.GROUNDSHEET.get());
+                        for (DyeColor color : DyeColor.values()) {
+                            output.accept(GroundsheetItem.setColor(new ItemStack(ModItems.GROUNDSHEET.get()), color));
                         }
                     })
                     .build());

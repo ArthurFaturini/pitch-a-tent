@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "pitchatent:groundsheet",
+  "pattern": [
+    "WSW"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:gray_wool"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "item": "pitchatent:groundsheet",
+    "count": 1,
+    "nbt": "{TarpColor:\"gray\"}"
+  }
+}
