@@ -4,6 +4,21 @@ All notable changes to **Pitch A Tent** (Minecraft Forge 1.20.1) are documented 
 
 ---
 
+## [1.2.0] — 2026-12-23
+
+### Added
+- **Expanded Server Configuration (`pitchatent-server.toml`):** Added dedicated `[hammering]`, `[tent]`, and `[ropes]` sections while preserving full backwards compatibility with `v1.0`/`v1.1` top-level keys:
+  - `[hammering]`: Configurable hit ranges (`softGroundMinHits`/`MaxHits`, `hardGroundMinHits`/`MaxHits`, `defaultGroundMinHits`/`MaxHits` with safe min/max normalization) and `consumeHammerDurability`.
+  - `[tent]`: `requireHammerToDisassemble` toggle (optionally re-enabling empty-hand sneak disassembly while keeping Groundsheet-first removal) and `disassemblyMode` (`INSTANT` | `REVERSE`).
+  - `[ropes]`: Configurable `maxRopeStretchDistance` (clamped safely with a `6.0`-block minimum).
+- **Reverse Step-by-Step Disassembly (`disassemblyMode = REVERSE`):** Added an optional immersive teardown mode where `Shift + Right-Click` dismantles the tent in reverse order (`Groundsheet` / `Lantern` → 4 tensioned corners → `Canvas Tarp` → 5 ropes → 2 poles → 4 stakes), returning exact stored items (dyed tarp/groundsheet, exact rope items, lantern) at each step with `en_us` / `pt_br` feedback.
+- **Automated Test Suite:** Added JUnit 5 test suites covering `HammeringRules`, sneak disassembly policy, and `ReverseDisassemblyRules`.
+
+### Changed
+- **Configurable Disassembly & Hammering Rules:** Progressive hammering hit ranges, durability consumption, rope stretch limit, and sneak disassembly requirements are now driven by synced server config (defaulting to `v1.1` behavior: `requireHammerToDisassemble = true`, `disassemblyMode = INSTANT`).
+
+---
+
 ## [1.1.0] — 2026-12-23
 
 ### Added
