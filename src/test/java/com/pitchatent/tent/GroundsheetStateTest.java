@@ -177,4 +177,35 @@ class GroundsheetStateTest {
         assertEquals(GroundsheetState.SneakAction.NONE,
                 GroundsheetState.resolveSneakAction(false, false, true, true, true));
     }
+
+    @Test
+    void sneakActionWhenHammerNotRequiredPrioritizesGroundsheetAndRequiresEmptyHand() {
+        // Non-hammer item in MAIN_HAND (bed, chest, lantern, etc.) MUST NEVER disassemble even when hammer is not required
+        assertEquals(GroundsheetState.SneakAction.NONE,
+                GroundsheetState.resolveSneakAction(false, false, true, false, true, false));
+        assertEquals(GroundsheetState.SneakAction.NONE,
+                GroundsheetState.resolveSneakAction(false, false, true, true, true, false));
+        assertEquals(GroundsheetState.SneakAction.NONE,
+                GroundsheetState.resolveSneakAction(false, false, true, false, false, false));
+
+        // Empty hand on COMPLETE tent WITH groundsheet prioritizes REMOVE_GROUNDSHEET on ANY part (pole, wall, roof, door, stake)
+        assertEquals(GroundsheetState.SneakAction.REMOVE_GROUNDSHEET,
+                GroundsheetState.resolveSneakAction(false, true, true, true, true, false));
+        assertEquals(GroundsheetState.SneakAction.REMOVE_GROUNDSHEET,
+                GroundsheetState.resolveSneakAction(false, true, true, true, false, false));
+
+        // Once no groundsheet is installed (or on incomplete tents), empty hand disassembles on any part
+        assertEquals(GroundsheetState.SneakAction.DISASSEMBLE_TENT,
+                GroundsheetState.resolveSneakAction(false, true, true, false, true, false));
+        assertEquals(GroundsheetState.SneakAction.DISASSEMBLE_TENT,
+                GroundsheetState.resolveSneakAction(false, true, true, false, false, false));
+        assertEquals(GroundsheetState.SneakAction.DISASSEMBLE_TENT,
+                GroundsheetState.resolveSneakAction(false, true, false, false, true, false));
+
+        // Hammer still disassembles immediately regardless of groundsheet
+        assertEquals(GroundsheetState.SneakAction.DISASSEMBLE_TENT,
+                GroundsheetState.resolveSneakAction(true, false, true, true, true, false));
+        assertEquals(GroundsheetState.SneakAction.DISASSEMBLE_TENT,
+                GroundsheetState.resolveSneakAction(true, false, true, true, false, false));
+    }
 }
