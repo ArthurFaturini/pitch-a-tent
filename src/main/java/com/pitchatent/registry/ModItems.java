@@ -3,6 +3,7 @@ package com.pitchatent.registry;
 import com.pitchatent.PitchATentMod;
 import com.pitchatent.item.CampingHammerItem;
 import com.pitchatent.item.CanvasTarpItem;
+import com.pitchatent.item.HammerTier;
 import com.pitchatent.item.TentPoleItem;
 import com.pitchatent.item.TentStakeItem;
 import net.minecraft.world.item.Item;
@@ -14,8 +15,21 @@ public final class ModItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, PitchATentMod.MOD_ID);
 
+    // Keeps original v1.0 registry ID "camping_hammer" for the Wood tier to preserve existing saves
     public static final RegistryObject<Item> CAMPING_HAMMER = ITEMS.register("camping_hammer",
-            () -> new CampingHammerItem(new Item.Properties().stacksTo(1)));
+            () -> new CampingHammerItem(HammerTier.WOOD, new Item.Properties().durability(HammerTier.WOOD.getDefaultDurability())));
+
+    public static final RegistryObject<Item> STONE_CAMPING_HAMMER = ITEMS.register("stone_camping_hammer",
+            () -> new CampingHammerItem(HammerTier.STONE, new Item.Properties().durability(HammerTier.STONE.getDefaultDurability())));
+
+    public static final RegistryObject<Item> IRON_CAMPING_HAMMER = ITEMS.register("iron_camping_hammer",
+            () -> new CampingHammerItem(HammerTier.IRON, new Item.Properties().durability(HammerTier.IRON.getDefaultDurability())));
+
+    public static final RegistryObject<Item> GOLDEN_CAMPING_HAMMER = ITEMS.register("golden_camping_hammer",
+            () -> new CampingHammerItem(HammerTier.GOLD, new Item.Properties().durability(HammerTier.GOLD.getDefaultDurability())));
+
+    public static final RegistryObject<Item> DIAMOND_CAMPING_HAMMER = ITEMS.register("diamond_camping_hammer",
+            () -> new CampingHammerItem(HammerTier.DIAMOND, new Item.Properties().durability(HammerTier.DIAMOND.getDefaultDurability())));
 
     public static final RegistryObject<Item> TENT_STAKE = ITEMS.register("tent_stake",
             () -> new TentStakeItem(new Item.Properties().stacksTo(16)));

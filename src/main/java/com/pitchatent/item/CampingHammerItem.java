@@ -6,7 +6,7 @@ import com.pitchatent.blockentity.TentCoreBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -21,13 +21,24 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public class CampingHammerItem extends Item {
-    public CampingHammerItem(Properties properties) {
+    private final HammerTier tier;
+
+    public CampingHammerItem(HammerTier tier, Properties properties) {
         super(properties);
+        this.tier = tier;
+    }
+
+    public HammerTier getTier() {
+        return this.tier;
+    }
+
+    public double getSingleHitChance() {
+        return this.tier.getConfiguredSingleHitChance();
     }
 
     @Override
     public int getMaxDamage(ItemStack stack) {
-        return Config.campingHammerDurability;
+        return this.tier.getConfiguredDurability();
     }
 
     @Override
@@ -37,7 +48,7 @@ public class CampingHammerItem extends Item {
 
     @Override
     public boolean isValidRepairItem(ItemStack toRepair, ItemStack repair) {
-        return repair.is(ItemTags.PLANKS);
+        return this.tier.isValidRepairItem(repair);
     }
 
     /**
@@ -55,6 +66,9 @@ public class CampingHammerItem extends Item {
      */
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        if (context.getHand() != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
         Player player = context.getPlayer();
         if (player == null || !player.isShiftKeyDown()) {
             return InteractionResult.PASS;
@@ -77,5 +91,9 @@ public class CampingHammerItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.pitchatent.camping_hammer").withStyle(ChatFormatting.GRAY));
+        if (Config.progressiveHammering) {
+            int pct = (int) Math.round(getSingleHitChance() * 100.0D);
+            tooltip.add(Component.translatable("tooltip.pitchatent.camping_hammer_single_hit", pct).withStyle(ChatFormatting.DARK_AQUA));
+        }
     }
 }

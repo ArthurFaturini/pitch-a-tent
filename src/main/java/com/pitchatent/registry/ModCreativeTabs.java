@@ -22,6 +22,10 @@ public final class ModCreativeTabs {
                     .icon(() -> ModItems.CAMPING_HAMMER.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.CAMPING_HAMMER.get());
+                        output.accept(ModItems.STONE_CAMPING_HAMMER.get());
+                        output.accept(ModItems.IRON_CAMPING_HAMMER.get());
+                        output.accept(ModItems.GOLDEN_CAMPING_HAMMER.get());
+                        output.accept(ModItems.DIAMOND_CAMPING_HAMMER.get());
                         output.accept(ModItems.TENT_STAKE.get());
                         output.accept(ModItems.TENT_POLE.get());
                         output.accept(ModItems.CANVAS_TARP.get());
