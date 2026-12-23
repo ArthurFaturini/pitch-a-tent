@@ -114,10 +114,7 @@ public class TentPoleBlock extends Block implements ITentPartBlock {
                     Config.requireHammerToDisassemble
             );
             if (action == GroundsheetState.SneakAction.DISASSEMBLE_TENT) {
-                if (!level.isClientSide) {
-                    core.disassemble(player);
-                }
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return core.handleDisassembleInteract(state, player, hand, stack);
             }
             if (action == GroundsheetState.SneakAction.REMOVE_GROUNDSHEET) {
                 return core.handleGroundsheetRemove(player);

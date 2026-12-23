@@ -58,7 +58,7 @@
   "manual.pitchatent.page.groundsheet.title": "Lona de Chão",
   "manual.pitchatent.page.groundsheet.body": "Clique na barraca com a Lona de Chão para um piso de 16 cores sem travar camas ou baús. Para retirar só o piso, use Shift + clique com mão vazia no mastro ou lateral.",
   "manual.pitchatent.page.disassembly.title": "Desmontagem",
-  "manual.pitchatent.page.disassembly.body": "Use Shift + Botão Direito com qualquer Martelo para desmontar a barraca. Estacas, mastros, cordas, lona e forro voltam na cor exata sem mexer nos móveis internos.",
+  "manual.pitchatent.page.disassembly.body": "Use Shift + clique com um Martelo para desmontar. A config aceita modo INSTANT ou REVERSE (passo a passo). Todos os itens voltam sem tocar nos móveis internos.",
   "tooltip.pitchatent.canvas_tarp_color_default": "Cor: Verde-Oliva Natural",
   "tooltip.pitchatent.canvas_tarp_color": "Cor: %s",
 
@@ -116,5 +116,9 @@
   "message.pitchatent.corner_already_tight": "Este canto já está preso (%s/%s).",
   "message.pitchatent.tent_complete": "Barraca A-Frame montada e tensionada!",
   "message.pitchatent.tent_disassembled_full": "Barraca desmontada (%s estacas, %s mastros, %s cordas, %s lona).",
-  "message.pitchatent.tent_disassembled_with_groundsheet": "Barraca desmontada (%s estacas, %s mastros, %s cordas, %s lona, 1 lona de chão)."
+  "message.pitchatent.tent_disassembled_with_groundsheet": "Barraca desmontada (%s estacas, %s mastros, %s cordas, %s lona, 1 lona de chão).",
+  "message.pitchatent.reverse_untension_corners": "Solte as 4 estacas dos cantos primeiro (%s restantes).",
+  "message.pitchatent.reverse_untie_ropes": "Desamarre todas as cordas primeiro (%s restantes).",
+  "message.pitchatent.reverse_remove_poles": "Retire os mastros antes de arrancar as estacas (%s restantes).",
+  "message.pitchatent.reverse_click_placed_part": "Use Shift + Botão Direito em uma estaca ou mastro posicionado."
 }

@@ -79,10 +79,7 @@ public class CampingHammerItem extends Item {
         if (state.getBlock() instanceof ITentPartBlock partBlock) {
             TentCoreBlockEntity core = partBlock.getCoreBlockEntity(level, pos, state);
             if (core != null) {
-                if (!level.isClientSide) {
-                    core.disassemble(player);
-                }
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return core.handleDisassembleInteract(state, player, context.getHand(), context.getItemInHand());
             }
         }
         return InteractionResult.PASS;

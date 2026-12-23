@@ -2,6 +2,7 @@ package com.pitchatent;
 
 import com.pitchatent.item.HammerTier;
 import com.pitchatent.tent.HammeringRules;
+import com.pitchatent.tent.ReverseDisassemblyRules;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -66,6 +67,7 @@ public class Config {
     private static final ForgeConfigSpec.BooleanValue CONSUME_HAMMER_DURABILITY;
 
     private static final ForgeConfigSpec.BooleanValue REQUIRE_HAMMER_TO_DISASSEMBLE;
+    private static final ForgeConfigSpec.EnumValue<ReverseDisassemblyRules.DisassemblyMode> DISASSEMBLY_MODE;
     private static final ForgeConfigSpec.DoubleValue MAX_ROPE_STRETCH_DISTANCE;
 
     static {
@@ -135,6 +137,13 @@ public class Config {
                         "(if a Groundsheet is installed, the first Shift + Right-Click on any tent part removes only the Groundsheet)."
                 )
                 .define("requireHammerToDisassemble", true);
+        DISASSEMBLY_MODE = BUILDER
+                .comment(
+                        "Controls how tents are packed up with Shift + Right-Click.",
+                        "INSTANT = pack the entire tent in a single click (default).",
+                        "REVERSE = step-by-step teardown in reverse order (groundsheet/lantern -> 4 corners -> tarp -> 5 ropes -> 2 poles -> 4 stakes)."
+                )
+                .defineEnum("disassemblyMode", ReverseDisassemblyRules.DisassemblyMode.INSTANT);
         BUILDER.pop();
 
         BUILDER.push("ropes");
@@ -167,6 +176,7 @@ public class Config {
     public static boolean consumeHammerDurability = true;
 
     public static boolean requireHammerToDisassemble = true;
+    public static ReverseDisassemblyRules.DisassemblyMode disassemblyMode = ReverseDisassemblyRules.DisassemblyMode.INSTANT;
     public static double maxRopeStretchDistance = HammeringRules.DEFAULT_ROPE_STRETCH_DISTANCE;
 
     private static int woodHammerDurability = HammerTier.WOOD.getDefaultDurability();
@@ -227,6 +237,7 @@ public class Config {
         consumeHammerDurability = CONSUME_HAMMER_DURABILITY.get();
 
         requireHammerToDisassemble = REQUIRE_HAMMER_TO_DISASSEMBLE.get();
+        disassemblyMode = DISASSEMBLY_MODE.get();
         maxRopeStretchDistance = HammeringRules.clampRopeStretchDistance(MAX_ROPE_STRETCH_DISTANCE.get());
     }
 
@@ -256,6 +267,7 @@ public class Config {
         consumeHammerDurability = true;
 
         requireHammerToDisassemble = true;
+        disassemblyMode = ReverseDisassemblyRules.DisassemblyMode.INSTANT;
         maxRopeStretchDistance = HammeringRules.DEFAULT_ROPE_STRETCH_DISTANCE;
     }
 
