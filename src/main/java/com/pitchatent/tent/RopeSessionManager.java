@@ -1,5 +1,6 @@
 package com.pitchatent.tent;
 
+import com.pitchatent.Config;
 import com.pitchatent.PitchATentMod;
 import com.pitchatent.blockentity.TentCoreBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -31,8 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Mod.EventBusSubscriber(modid = PitchATentMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class RopeSessionManager {
-    public static final double MAX_DISTANCE = 12.0;
-    private static final double MAX_DISTANCE_SQR = MAX_DISTANCE * MAX_DISTANCE;
+    public static final double MAX_DISTANCE = HammeringRules.DEFAULT_ROPE_STRETCH_DISTANCE;
 
     private static final Map<UUID, ActiveRopeSession> SESSIONS = new ConcurrentHashMap<>();
 
@@ -138,7 +138,8 @@ public final class RopeSessionManager {
                 core.getTentType(),
                 session.startNode()
         );
-        if (player.position().distanceToSqr(anchorPos) > MAX_DISTANCE_SQR) {
+        double maxDist = HammeringRules.clampRopeStretchDistance(Config.maxRopeStretchDistance);
+        if (player.position().distanceToSqr(anchorPos) > maxDist * maxDist) {
             clearSession(player, level, false);
             player.displayClientMessage(Component.translatable("message.pitchatent.rope_too_far"), true);
         }

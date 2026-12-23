@@ -17,6 +17,7 @@ import com.pitchatent.registry.ModBlocks;
 import com.pitchatent.registry.ModCriteriaTriggers;
 import com.pitchatent.registry.ModItems;
 import com.pitchatent.tent.GroundsheetState;
+import com.pitchatent.tent.HammeringRules;
 import com.pitchatent.tent.PoleStage;
 import com.pitchatent.tent.RopeSessionManager;
 import com.pitchatent.tent.StakeStage;
@@ -1101,14 +1102,16 @@ public class TentCoreBlockEntity extends BlockEntity {
     }
 
     private boolean rollSingleHitDrive(CampingHammerItem hammer, int nextHits, int target) {
-        if (!Config.progressiveHammering || nextHits >= target) {
+        if (this.level == null) {
             return false;
         }
-        double chance = hammer.getSingleHitChance();
-        if (chance >= 1.0D) {
-            return true;
-        }
-        return nextHits == 1 && this.level != null && this.level.random.nextDouble() < chance;
+        return HammeringRules.rollSingleHitDrive(
+                Config.progressiveHammering,
+                hammer.getSingleHitChance(),
+                nextHits,
+                target,
+                this.level.random::nextDouble
+        );
     }
 
     private byte rollRequiredHits(BlockPos pos) {
@@ -1116,13 +1119,24 @@ public class TentCoreBlockEntity extends BlockEntity {
             return 2;
         }
         BlockState ground = this.level.getBlockState(pos.below());
+        int minHits;
+        int maxHits;
         if (ground.is(BlockTags.MINEABLE_WITH_SHOVEL)) {
-            return (byte) (1 + this.level.random.nextInt(3));
+            minHits = Config.softGroundMinHits;
+            maxHits = Config.softGroundMaxHits;
+        } else if (ground.is(BlockTags.MINEABLE_WITH_PICKAXE)) {
+            minHits = Config.hardGroundMinHits;
+            maxHits = Config.hardGroundMaxHits;
+        } else {
+            minHits = Config.defaultGroundMinHits;
+            maxHits = Config.defaultGroundMaxHits;
         }
-        if (ground.is(BlockTags.MINEABLE_WITH_PICKAXE)) {
-            return (byte) (2 + this.level.random.nextInt(3));
-        }
-        return (byte) (2 + this.level.random.nextInt(2));
+        return (byte) HammeringRules.resolveEffectiveTargetHits(
+                Config.progressiveHammering,
+                minHits,
+                maxHits,
+                this.level.random::nextInt
+        );
     }
 
     private static int computeDriveLevel(int hits, int target) {
@@ -1159,7 +1173,7 @@ public class TentCoreBlockEntity extends BlockEntity {
     }
 
     private void damageHammer(ItemStack hammer, Player player, InteractionHand hand) {
-        if (!player.getAbilities().instabuild) {
+        if (HammeringRules.shouldConsumeDurability(Config.consumeHammerDurability, player.getAbilities().instabuild)) {
             hammer.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
         }
     }

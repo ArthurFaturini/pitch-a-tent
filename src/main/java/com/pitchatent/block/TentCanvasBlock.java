@@ -1,5 +1,6 @@
 package com.pitchatent.block;
 
+import com.pitchatent.Config;
 import com.pitchatent.blockentity.TentCoreBlockEntity;
 import com.pitchatent.item.CampingHammerItem;
 import com.pitchatent.item.CanvasTarpItem;
@@ -191,7 +192,8 @@ public class TentCanvasBlock extends Block implements ITentPartBlock {
                     stack.isEmpty(),
                     core.getStage() == TentStage.COMPLETE,
                     core.hasGroundsheet(),
-                    part.getCategory() == TentCanvasPart.ShapeCategory.WALL
+                    part.getCategory() == TentCanvasPart.ShapeCategory.WALL,
+                    Config.requireHammerToDisassemble
             );
             if (action == GroundsheetState.SneakAction.DISASSEMBLE_TENT) {
                 if (!level.isClientSide) {

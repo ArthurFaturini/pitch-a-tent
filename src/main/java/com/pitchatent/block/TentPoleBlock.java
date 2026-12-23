@@ -1,5 +1,6 @@
 package com.pitchatent.block;
 
+import com.pitchatent.Config;
 import com.pitchatent.blockentity.TentCoreBlockEntity;
 import com.pitchatent.item.CampingHammerItem;
 import com.pitchatent.registry.ModItems;
@@ -109,7 +110,8 @@ public class TentPoleBlock extends Block implements ITentPartBlock {
                     stack.isEmpty(),
                     core.getStage() == TentStage.COMPLETE,
                     core.hasGroundsheet(),
-                    true
+                    true,
+                    Config.requireHammerToDisassemble
             );
             if (action == GroundsheetState.SneakAction.DISASSEMBLE_TENT) {
                 if (!level.isClientSide) {
