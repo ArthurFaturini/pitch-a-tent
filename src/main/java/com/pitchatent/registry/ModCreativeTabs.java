@@ -22,6 +22,7 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup." + PitchATentMod.MOD_ID))
                     .icon(() -> ModItems.CAMPING_HAMMER.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
+                        output.accept(ModItems.CAMPING_MANUAL.get());
                         output.accept(ModItems.CAMPING_HAMMER.get());
                         output.accept(ModItems.STONE_CAMPING_HAMMER.get());
                         output.accept(ModItems.IRON_CAMPING_HAMMER.get());

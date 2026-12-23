@@ -2,6 +2,7 @@ package com.pitchatent.registry;
 
 import com.pitchatent.PitchATentMod;
 import com.pitchatent.item.CampingHammerItem;
+import com.pitchatent.item.CampingManualItem;
 import com.pitchatent.item.CanvasTarpItem;
 import com.pitchatent.item.GroundsheetItem;
 import com.pitchatent.item.HammerTier;
@@ -43,6 +44,9 @@ public final class ModItems {
 
     public static final RegistryObject<Item> GROUNDSHEET = ITEMS.register("groundsheet",
             () -> new GroundsheetItem(new Item.Properties().stacksTo(16)));
+
+    public static final RegistryObject<Item> CAMPING_MANUAL = ITEMS.register("camping_manual",
+            () -> new CampingManualItem(new Item.Properties().stacksTo(1)));
 
     private ModItems() {
     }
