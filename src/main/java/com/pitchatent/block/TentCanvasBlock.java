@@ -3,7 +3,9 @@ package com.pitchatent.block;
 import com.pitchatent.blockentity.TentCoreBlockEntity;
 import com.pitchatent.item.CampingHammerItem;
 import com.pitchatent.item.CanvasTarpItem;
+import com.pitchatent.item.GroundsheetItem;
 import com.pitchatent.registry.ModItems;
+import com.pitchatent.tent.GroundsheetState;
 import com.pitchatent.tent.TentCanvasPart;
 import com.pitchatent.tent.TentDoorState;
 import com.pitchatent.tent.TentGeometry;
@@ -182,16 +184,34 @@ public class TentCanvasBlock extends Block implements ITentPartBlock {
         }
 
         ItemStack stack = player.getItemInHand(hand);
-        if (player.isShiftKeyDown() && (stack.isEmpty() || stack.getItem() instanceof CampingHammerItem)) {
-            if (!level.isClientSide) {
-                core.disassemble(player);
+        TentCanvasPart part = state.getValue(PART);
+        if (player.isShiftKeyDown()) {
+            GroundsheetState.SneakAction action = GroundsheetState.resolveSneakAction(
+                    stack.getItem() instanceof CampingHammerItem,
+                    stack.isEmpty(),
+                    core.getStage() == TentStage.COMPLETE,
+                    core.hasGroundsheet(),
+                    part.getCategory() == TentCanvasPart.ShapeCategory.WALL
+            );
+            if (action == GroundsheetState.SneakAction.DISASSEMBLE_TENT) {
+                if (!level.isClientSide) {
+                    core.disassemble(player);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            if (action == GroundsheetState.SneakAction.REMOVE_GROUNDSHEET) {
+                return core.handleGroundsheetRemove(player);
+            }
+            return InteractionResult.PASS;
         }
 
-        TentCanvasPart part = state.getValue(PART);
-        if (!player.isShiftKeyDown() && part.isDoor() && core.getStage() == TentStage.COMPLETE) {
-            return core.handleDoorInteract(part.isFrontDoor(), player);
+        if (!player.isShiftKeyDown() && core.getStage() == TentStage.COMPLETE) {
+            if (stack.getItem() instanceof GroundsheetItem) {
+                return core.handleGroundsheetApply(player, stack);
+            }
+            if (part.isDoor()) {
+                return core.handleDoorInteract(part.isFrontDoor(), player);
+            }
         }
 
         if (core.getStage() == TentStage.TARP_TENSION && stack.isEmpty()) {

@@ -46,6 +46,7 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
     private static final double TAUT_ROPE_RADIUS = 0.020;
     private static final double GUIDE_ROPE_RADIUS = 0.017;
     private static final int GUIDE_SEGMENTS = 6;
+    private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
 
     // Tent A-Frame dimensions in local space (lx=0 centerline, lz=0 front pole, lz=3 back pole, ly=0 ground).
     // Pole hammered top ends cleanly at ly=2.00; canvas apex sits right on top at ly=2.06 (no poke-through).
@@ -75,6 +76,19 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
     private static final double CORNER_PATCH_Z_END = 0.235; // patch occupies 0.015..0.235 from Z_FRONT/Z_BACK
     private static final double HEM_WIDTH = 0.105; // ~1.7 px stitched hem band
     private static final int SLOPE_STEPS = 4;
+
+    // Groundsheet (optional interior floor tarp) derived directly from the inner skirt & doorway planes:
+    // - Lateral inset keeps it flush inside the sloped inner skirt (SKIRT_X_TIGHT - INNER_OFFSET = 1.978)
+    //   and clear of the stake soil rings (inner edge at +/-1.906).
+    // - Longitudinal inset keeps it flush inside the front/rear door planes and clear of pole soil rings (+/-0.125).
+    private static final double GS_LATERAL_CLEARANCE = 0.08;
+    private static final double GS_POLE_SOIL_CLEARANCE = 0.135;
+    private static final double GS_MAX_X = SKIRT_X_TIGHT - INNER_OFFSET - GS_LATERAL_CLEARANCE;
+    private static final double GS_MIN_X = -GS_MAX_X;
+    private static final double GS_MIN_Z = Math.max(Z_FRONT_DOOR + INNER_OFFSET + 0.04, GS_POLE_SOIL_CLEARANCE);
+    private static final double GS_MAX_Z = Math.min(Z_BACK_DOOR - INNER_OFFSET - 0.04, 3.0 - GS_POLE_SOIL_CLEARANCE);
+    private static final double GS_Y = 0.014;
+    private static final double GS_HEM = 0.095;
 
     // Subtle tone multipliers relative to the tent's active color (coherent across all 16 dyes + default olive)
     private static final float RIDGE_BAND_FACTOR = 0.83F;
@@ -106,7 +120,8 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
         boolean hasAnyTied = blockEntity.getRopesMask() != 0;
         boolean hasAnyActive = blockEntity.hasActiveRopeAnchors();
         boolean hasTarp = blockEntity.hasTarp();
-        if (!hasAnyTied && !hasAnyActive && !hasTarp) {
+        boolean hasGroundsheet = blockEntity.hasGroundsheet();
+        if (!hasAnyTied && !hasAnyActive && !hasTarp && !hasGroundsheet) {
             return;
         }
 
@@ -153,6 +168,11 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
         // 2. Render continuous A-Frame canvas canopy, stitched details & interactive doors
         if (hasTarp) {
             renderCanvasCanopy(blockEntity, level, corePos, facing, poseStack, bufferSource);
+        }
+
+        // 3. Render optional interior 3x2 Groundsheet (floor tarp) with upward normal & non-overlapping border hem
+        if (hasGroundsheet) {
+            renderGroundsheet(blockEntity, level, corePos, facing, poseStack, bufferSource);
         }
     }
 
@@ -229,6 +249,90 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
                 blockEntity.getBackDoorState(), baseR, baseG, baseB, hemR, hemG, hemB, exteriorLight, interiorLight);
     }
 
+    /**
+     * Renders the optional interior 3x2 Groundsheet slightly above the floor (ly = 0.014)
+     * as 5 strictly non-overlapping coplanar quads (center fabric + 4 stitched edge hems)
+     * with exact upward normal (0, 1, 0) and CCW front-facing winding for Vanilla & Oculus shaders.
+     */
+    private void renderGroundsheet(
+            TentCoreBlockEntity blockEntity,
+            Level level,
+            BlockPos corePos,
+            Direction facing,
+            PoseStack poseStack,
+            MultiBufferSource bufferSource
+    ) {
+        int floorLight = sampleGroundsheetLight(level, corePos, facing);
+        int tintRgb = CanvasTarpItem.getTintRgb(blockEntity.getGroundsheetColor());
+        float baseR = ((tintRgb >> 16) & 0xFF) / 255.0F * 0.90F;
+        float baseG = ((tintRgb >> 8) & 0xFF) / 255.0F * 0.90F;
+        float baseB = (tintRgb & 0xFF) / 255.0F * 0.90F;
+
+        float hemR = baseR * HEM_BAND_FACTOR;
+        float hemG = baseG * HEM_BAND_FACTOR;
+        float hemB = baseB * HEM_BAND_FACTOR;
+
+        VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityCutout(CANVAS_TEXTURE));
+        PoseStack.Pose pose = poseStack.last();
+        Matrix4f mat = pose.pose();
+        Matrix3f normMat = pose.normal();
+
+        double innerMinX = GS_MIN_X + GS_HEM;
+        double innerMaxX = GS_MAX_X - GS_HEM;
+        double innerMinZ = GS_MIN_Z + GS_HEM;
+        double innerMaxZ = GS_MAX_Z - GS_HEM;
+
+        // Center fabric panel
+        addGroundsheetQuad(mat, normMat, consumer, facing, innerMinX, innerMaxX, innerMinZ, innerMaxZ, baseR, baseG, baseB, floorLight);
+
+        // 4 strictly non-overlapping stitched border hems (front/back full width, left/right clipped between them)
+        addGroundsheetQuad(mat, normMat, consumer, facing, GS_MIN_X, GS_MAX_X, GS_MIN_Z, innerMinZ, hemR, hemG, hemB, floorLight);
+        addGroundsheetQuad(mat, normMat, consumer, facing, GS_MIN_X, GS_MAX_X, innerMaxZ, GS_MAX_Z, hemR, hemG, hemB, floorLight);
+        addGroundsheetQuad(mat, normMat, consumer, facing, GS_MIN_X, innerMinX, innerMinZ, innerMaxZ, hemR, hemG, hemB, floorLight);
+        addGroundsheetQuad(mat, normMat, consumer, facing, innerMaxX, GS_MAX_X, innerMinZ, innerMaxZ, hemR, hemG, hemB, floorLight);
+    }
+
+    private static void addGroundsheetQuad(
+            Matrix4f mat,
+            Matrix3f normMat,
+            VertexConsumer consumer,
+            Direction facing,
+            double minX, double maxX,
+            double minZ, double maxZ,
+            float r, float g, float b,
+            int packedLight
+    ) {
+        Vec3 p0 = localToRel(facing, minX, GS_Y, minZ);
+        Vec3 p1 = localToRel(facing, minX, GS_Y, maxZ);
+        Vec3 p2 = localToRel(facing, maxX, GS_Y, maxZ);
+        Vec3 p3 = localToRel(facing, maxX, GS_Y, minZ);
+
+        float u0 = (float) (minX - GS_MIN_X);
+        float u1 = (float) (maxX - GS_MIN_X);
+        float v0 = (float) (minZ - GS_MIN_Z);
+        float v1 = (float) (maxZ - GS_MIN_Z);
+
+        addQuadExplicitUv(mat, normMat, consumer,
+                p0, u0, v0,
+                p1, u0, v1,
+                p2, u1, v1,
+                p3, u1, v0,
+                UP, UP, r, g, b, packedLight);
+    }
+
+    private static int sampleGroundsheetLight(Level level, BlockPos corePos, Direction facing) {
+        int light = sampleInteriorLight(level, corePos, facing);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = 1; dz <= 2; dz++) {
+                BlockPos cell = TentGeometry.toWorldPos(corePos, facing, new Vec3i(dx, 0, dz));
+                if (!level.getBlockState(cell).isSolidRender(level, cell)) {
+                    light = maxPackedLight(light, LevelRenderer.getLightColor(level, cell));
+                }
+            }
+        }
+        return light;
+    }
+
     private void renderRoofSlope(
             Matrix4f mat,
             Matrix3f normMat,
@@ -258,7 +362,7 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
 
         Vec3 outerNormal = localDir(facing, sideSign * 0.707, 0.707, 0.0);
         Vec3 innerCullNormal = outerNormal.scale(-1.0);
-        Vec3 innerNormal = new Vec3(0.0, 1.0, 0.0);
+        Vec3 innerNormal = UP;
         Vec3 inShift = localDir(facing, -sideSign * INNER_OFFSET * 0.7, -INNER_OFFSET * 0.7, 0.0);
         Vec3 hemOutShift = localDir(facing, sideSign * HEM_OFFSET * 0.707, HEM_OFFSET * 0.707, 0.0);
 
@@ -537,7 +641,7 @@ public class TentCoreRenderer implements BlockEntityRenderer<TentCoreBlockEntity
 
         Vec3 outNormal = localDir(facing, 0.0, 0.35, outSign * 0.93);
         Vec3 inCullNormal = localDir(facing, 0.0, 0.0, -outSign);
-        Vec3 inNormal = new Vec3(0.0, 1.0, 0.0);
+        Vec3 inNormal = UP;
         double zIn = zPlane - outSign * INNER_OFFSET;
         double zHem = zPlane + outSign * HEM_OFFSET;
 
