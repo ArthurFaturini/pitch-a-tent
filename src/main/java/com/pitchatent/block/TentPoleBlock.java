@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -31,6 +32,7 @@ public class TentPoleBlock extends Block implements ITentPartBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<TentPoleSlot> SLOT = EnumProperty.create("slot", TentPoleSlot.class);
     public static final EnumProperty<PoleStage> STAGE = EnumProperty.create("stage", PoleStage.class);
+    public static final IntegerProperty DRIVE_LEVEL = IntegerProperty.create("drive_level", 0, 3);
 
     private static final VoxelShape SHAPE_MARKER = Block.box(5.5, 0.0, 5.5, 10.5, 16.0, 10.5);
     private static final VoxelShape SHAPE_POLE_FULL = Block.box(6.0, 0.0, 6.0, 10.0, 16.0, 10.0);
@@ -46,12 +48,13 @@ public class TentPoleBlock extends Block implements ITentPartBlock {
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(SLOT, TentPoleSlot.BACK_BASE)
-                .setValue(STAGE, PoleStage.MARKER));
+                .setValue(STAGE, PoleStage.MARKER)
+                .setValue(DRIVE_LEVEL, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, SLOT, STAGE);
+        builder.add(FACING, SLOT, STAGE, DRIVE_LEVEL);
     }
 
     @Override

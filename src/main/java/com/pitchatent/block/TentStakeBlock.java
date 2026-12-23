@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -31,10 +32,21 @@ public class TentStakeBlock extends Block implements ITentPartBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<TentCorner> CORNER = EnumProperty.create("corner", TentCorner.class);
     public static final EnumProperty<StakeStage> STAGE = EnumProperty.create("stage", StakeStage.class);
+    public static final IntegerProperty DRIVE_LEVEL = IntegerProperty.create("drive_level", 0, 3);
 
     private static final VoxelShape SHAPE_MARKER = Block.box(5.0, 0.0, 5.0, 11.0, 10.0, 11.0);
-    private static final VoxelShape SHAPE_LOOSE = Block.box(5.0, 0.0, 5.0, 11.0, 10.5, 11.0);
-    private static final VoxelShape COLLISION_LOOSE = Block.box(6.5, 0.0, 6.5, 9.5, 10.0, 9.5);
+    private static final VoxelShape[] SHAPES_LOOSE = new VoxelShape[]{
+            Block.box(5.0, 0.0, 5.0, 11.0, 10.5, 11.0),
+            Block.box(5.0, 0.0, 5.0, 11.0, 9.4, 11.0),
+            Block.box(5.0, 0.0, 5.0, 11.0, 8.3, 11.0),
+            Block.box(5.0, 0.0, 5.0, 11.0, 7.2, 11.0)
+    };
+    private static final VoxelShape[] COLLISIONS_LOOSE = new VoxelShape[]{
+            Block.box(6.5, 0.0, 6.5, 9.5, 10.0, 9.5),
+            Block.box(6.5, 0.0, 6.5, 9.5, 8.9, 9.5),
+            Block.box(6.5, 0.0, 6.5, 9.5, 7.8, 9.5),
+            Block.box(6.5, 0.0, 6.5, 9.5, 6.7, 9.5)
+    };
     private static final VoxelShape SHAPE_HAMMERED = Block.box(5.0, 0.0, 5.0, 11.0, 6.0, 11.0);
     private static final VoxelShape COLLISION_HAMMERED = Block.box(6.5, 0.0, 6.5, 9.5, 5.5, 9.5);
 
@@ -46,12 +58,13 @@ public class TentStakeBlock extends Block implements ITentPartBlock {
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(CORNER, TentCorner.FL)
-                .setValue(STAGE, StakeStage.MARKER));
+                .setValue(STAGE, StakeStage.MARKER)
+                .setValue(DRIVE_LEVEL, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, CORNER, STAGE);
+        builder.add(FACING, CORNER, STAGE, DRIVE_LEVEL);
     }
 
     @Override
@@ -70,7 +83,7 @@ public class TentStakeBlock extends Block implements ITentPartBlock {
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (state.getValue(STAGE)) {
             case MARKER -> SHAPE_MARKER;
-            case LOOSE -> SHAPE_LOOSE;
+            case LOOSE -> SHAPES_LOOSE[state.getValue(DRIVE_LEVEL)];
             case HAMMERED, TARP_LOOSE, TARP_TIGHT -> SHAPE_HAMMERED;
         };
     }
@@ -79,7 +92,7 @@ public class TentStakeBlock extends Block implements ITentPartBlock {
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (state.getValue(STAGE)) {
             case MARKER -> Shapes.empty();
-            case LOOSE -> COLLISION_LOOSE;
+            case LOOSE -> COLLISIONS_LOOSE[state.getValue(DRIVE_LEVEL)];
             case HAMMERED, TARP_LOOSE, TARP_TIGHT -> COLLISION_HAMMERED;
         };
     }

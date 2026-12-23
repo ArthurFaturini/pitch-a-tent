@@ -17,8 +17,20 @@
       "apply": { "model": "pitchatent:block/pole_base_hammered" }
     },
     {
-      "when": { "slot": "front_top|back_top", "stage": "loose" },
+      "when": { "slot": "front_top|back_top", "stage": "loose", "drive_level": "0" },
       "apply": { "model": "pitchatent:block/pole_top_loose" }
+    },
+    {
+      "when": { "slot": "front_top|back_top", "stage": "loose", "drive_level": "1" },
+      "apply": { "model": "pitchatent:block/pole_top_loose_1" }
+    },
+    {
+      "when": { "slot": "front_top|back_top", "stage": "loose", "drive_level": "2" },
+      "apply": { "model": "pitchatent:block/pole_top_loose_2" }
+    },
+    {
+      "when": { "slot": "front_top|back_top", "stage": "loose", "drive_level": "3" },
+      "apply": { "model": "pitchatent:block/pole_top_loose_3" }
     },
     {
       "when": { "slot": "front_top|back_top", "stage": "hammered" },

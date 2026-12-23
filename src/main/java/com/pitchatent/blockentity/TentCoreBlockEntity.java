@@ -1,5 +1,6 @@
 package com.pitchatent.blockentity;
 
+import com.pitchatent.Config;
 import com.pitchatent.block.ITentPartBlock;
 import com.pitchatent.block.TentCanvasBlock;
 import com.pitchatent.block.TentCoreBlock;
@@ -41,6 +42,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -75,7 +77,11 @@ public class TentCoreBlockEntity extends BlockEntity {
     private static final String TAG_FACING = "Facing";
     private static final String TAG_STAGE = "Stage";
     private static final String TAG_STAKES = "Stakes";
+    private static final String TAG_STAKE_HITS = "StakeHits";
+    private static final String TAG_STAKE_TARGETS = "StakeTargets";
     private static final String TAG_POLES = "Poles";
+    private static final String TAG_POLE_HITS = "PoleHits";
+    private static final String TAG_POLE_TARGETS = "PoleTargets";
     private static final String TAG_ROPES_MASK = "RopesMask";
     private static final String TAG_ROPE_ITEMS = "RopeItems";
     private static final String TAG_HAS_TARP = "HasTarp";
@@ -91,7 +97,11 @@ public class TentCoreBlockEntity extends BlockEntity {
     private Direction facing = Direction.NORTH;
     private TentStage stage = TentStage.STAKES;
     private final StakeStage[] stakes = new StakeStage[4];
+    private final byte[] stakeHits = new byte[4];
+    private final byte[] stakeTargets = new byte[4];
     private final PoleStage[] poles = new PoleStage[2];
+    private final byte[] poleHits = new byte[2];
+    private final byte[] poleTargets = new byte[2];
     private byte ropesMask = 0;
     private final List<ItemStack> ropeItems = new ArrayList<>();
     private boolean hasTarp = false;
@@ -144,15 +154,23 @@ public class TentCoreBlockEntity extends BlockEntity {
         core.facing = forward;
         core.stage = TentStage.STAKES;
         Arrays.fill(core.stakes, StakeStage.MARKER);
+        Arrays.fill(core.stakeHits, (byte) 0);
+        Arrays.fill(core.stakeTargets, (byte) 0);
         Arrays.fill(core.poles, PoleStage.EMPTY);
+        Arrays.fill(core.poleHits, (byte) 0);
+        Arrays.fill(core.poleTargets, (byte) 0);
         core.stakes[initialCorner.getIndex()] = StakeStage.LOOSE;
 
         for (TentCorner corner : TentCorner.values()) {
             BlockPos cornerPos = TentGeometry.getCornerPos(corePos, forward, type, corner);
+            if (corner == initialCorner) {
+                core.stakeTargets[corner.getIndex()] = core.rollRequiredHits(cornerPos);
+            }
             BlockState stakeState = ModBlocks.TENT_STAKE.get().defaultBlockState()
                     .setValue(TentStakeBlock.FACING, forward)
                     .setValue(TentStakeBlock.CORNER, corner)
-                    .setValue(TentStakeBlock.STAGE, core.stakes[corner.getIndex()]);
+                    .setValue(TentStakeBlock.STAGE, core.stakes[corner.getIndex()])
+                    .setValue(TentStakeBlock.DRIVE_LEVEL, 0);
             level.setBlock(cornerPos, stakeState, Block.UPDATE_ALL);
 
             if (corner != initialCorner && level instanceof ServerLevel serverLevel) {
@@ -256,12 +274,15 @@ public class TentCoreBlockEntity extends BlockEntity {
         if (current == StakeStage.MARKER) {
             if (stack.getItem() instanceof TentStakeItem) {
                 if (!this.level.isClientSide) {
+                    BlockPos cornerPos = TentGeometry.getCornerPos(this.worldPosition, this.facing, this.tentType, corner);
+                    int idx = corner.getIndex();
+                    this.stakeHits[idx] = 0;
+                    this.stakeTargets[idx] = rollRequiredHits(cornerPos);
                     setStakeStage(corner, StakeStage.LOOSE);
                     if (!player.getAbilities().instabuild) {
                         stack.shrink(1);
                     }
                     int placed = countPlacedStakes();
-                    BlockPos cornerPos = TentGeometry.getCornerPos(this.worldPosition, this.facing, this.tentType, corner);
                     this.level.playSound(null, cornerPos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.85F, 0.95F + placed * 0.05F);
                     spawnWoodParticles(cornerPos, 5);
                     player.displayClientMessage(
@@ -278,21 +299,36 @@ public class TentCoreBlockEntity extends BlockEntity {
         }
 
         if (current == StakeStage.LOOSE) {
-            if (stack.getItem() instanceof CampingHammerItem) {
+            if (stack.getItem() instanceof CampingHammerItem hammer) {
                 if (!this.level.isClientSide) {
-                    setStakeStage(corner, StakeStage.HAMMERED);
                     damageHammer(stack, player, hand);
                     BlockPos cornerPos = TentGeometry.getCornerPos(this.worldPosition, this.facing, this.tentType, corner);
-                    playHammerFeedback(cornerPos, false);
+                    int idx = corner.getIndex();
+                    int target = Math.max(1, this.stakeTargets[idx]);
+                    int nextHits = this.stakeHits[idx] + 1;
+                    boolean singleHitTriggered = rollSingleHitDrive(hammer, nextHits, target);
+                    boolean driven = !Config.progressiveHammering || nextHits >= target || singleHitTriggered;
 
-                    int hammered = countHammeredStakes();
-                    if (hammered == 4) {
-                        advanceToPolesStage(player);
+                    if (driven) {
+                        this.stakeHits[idx] = (byte) target;
+                        setStakeStage(corner, StakeStage.HAMMERED);
+                        playHammerFeedback(cornerPos, false, true, singleHitTriggered, 1.0F);
+
+                        int hammered = countHammeredStakes();
+                        if (hammered == 4) {
+                            advanceToPolesStage(player);
+                        } else {
+                            this.level.playSound(null, cornerPos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.24F, 0.92F + hammered * 0.06F);
+                            player.displayClientMessage(
+                                    Component.translatable("message.pitchatent.stake_hammered"),
+                                    true
+                            );
+                        }
                     } else {
-                        player.displayClientMessage(
-                                Component.translatable("message.pitchatent.stake_hammered", hammered, 4),
-                                true
-                        );
+                        this.stakeHits[idx] = (byte) nextHits;
+                        setStakeStageInternal(corner, StakeStage.LOOSE);
+                        setChanged();
+                        playHammerFeedback(cornerPos, false, false, false, (float) nextHits / (float) target);
                     }
                 }
                 return InteractionResult.sidedSuccess(this.level.isClientSide);
@@ -370,6 +406,9 @@ public class TentCoreBlockEntity extends BlockEntity {
                         return InteractionResult.FAIL;
                     }
 
+                    int idx = end.getIndex();
+                    this.poleHits[idx] = 0;
+                    this.poleTargets[idx] = rollRequiredHits(basePos);
                     setPoleStage(end, PoleStage.LOOSE);
                     if (!player.getAbilities().instabuild) {
                         stack.shrink(1);
@@ -390,24 +429,39 @@ public class TentCoreBlockEntity extends BlockEntity {
         }
 
         if (current == PoleStage.LOOSE) {
-            if (stack.getItem() instanceof CampingHammerItem) {
+            if (stack.getItem() instanceof CampingHammerItem hammer) {
                 if (!this.level.isClientSide) {
-                    setPoleStage(end, PoleStage.HAMMERED);
                     damageHammer(stack, player, hand);
                     BlockPos basePos = TentGeometry.getPoleBasePos(this.worldPosition, this.facing, this.tentType, end);
-                    playHammerFeedback(basePos, true);
+                    int idx = end.getIndex();
+                    int target = Math.max(1, this.poleTargets[idx]);
+                    int nextHits = this.poleHits[idx] + 1;
+                    boolean singleHitTriggered = rollSingleHitDrive(hammer, nextHits, target);
+                    boolean driven = !Config.progressiveHammering || nextHits >= target || singleHitTriggered;
 
-                    int hammered = countHammeredPoles();
-                    if (hammered == 2) {
-                        this.stage = TentStage.ROPES;
-                        this.level.playSound(null, this.worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.4F, 1.25F);
-                        player.displayClientMessage(Component.translatable("message.pitchatent.frame_ready_for_ropes"), true);
-                        syncToClient();
+                    if (driven) {
+                        this.poleHits[idx] = (byte) target;
+                        setPoleStage(end, PoleStage.HAMMERED);
+                        playHammerFeedback(basePos, true, true, singleHitTriggered, 1.0F);
+
+                        int hammered = countHammeredPoles();
+                        if (hammered == 2) {
+                            this.stage = TentStage.ROPES;
+                            this.level.playSound(null, this.worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.4F, 1.25F);
+                            player.displayClientMessage(Component.translatable("message.pitchatent.frame_ready_for_ropes"), true);
+                            syncToClient();
+                        } else {
+                            this.level.playSound(null, basePos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.24F, 1.0F);
+                            player.displayClientMessage(
+                                    Component.translatable("message.pitchatent.pole_hammered"),
+                                    true
+                            );
+                        }
                     } else {
-                        player.displayClientMessage(
-                                Component.translatable("message.pitchatent.pole_hammered", hammered, 2),
-                                true
-                        );
+                        this.poleHits[idx] = (byte) nextHits;
+                        setPoleStageInternal(end, PoleStage.LOOSE);
+                        setChanged();
+                        playHammerFeedback(basePos, true, false, false, (float) nextHits / (float) target);
                     }
                 }
                 return InteractionResult.sidedSuccess(this.level.isClientSide);
@@ -853,20 +907,34 @@ public class TentCoreBlockEntity extends BlockEntity {
     }
 
     private void setStakeStageInternal(TentCorner corner, StakeStage newStage) {
-        this.stakes[corner.getIndex()] = newStage;
+        int idx = corner.getIndex();
+        this.stakes[idx] = newStage;
         if (this.level != null) {
+            int driveLevel = newStage == StakeStage.LOOSE
+                    ? computeDriveLevel(this.stakeHits[idx], this.stakeTargets[idx])
+                    : 0;
             BlockPos cornerPos = TentGeometry.getCornerPos(this.worldPosition, this.facing, this.tentType, corner);
             BlockState stakeState = ModBlocks.TENT_STAKE.get().defaultBlockState()
                     .setValue(TentStakeBlock.FACING, this.facing)
                     .setValue(TentStakeBlock.CORNER, corner)
-                    .setValue(TentStakeBlock.STAGE, newStage);
+                    .setValue(TentStakeBlock.STAGE, newStage)
+                    .setValue(TentStakeBlock.DRIVE_LEVEL, driveLevel);
             this.level.setBlock(cornerPos, stakeState, Block.UPDATE_ALL);
         }
     }
 
     private void setPoleStage(TentPoleEnd end, PoleStage newStage) {
-        this.poles[end.getIndex()] = newStage;
+        setPoleStageInternal(end, newStage);
+        syncToClient();
+    }
+
+    private void setPoleStageInternal(TentPoleEnd end, PoleStage newStage) {
+        int idx = end.getIndex();
+        this.poles[idx] = newStage;
         if (this.level != null) {
+            int driveLevel = newStage == PoleStage.LOOSE
+                    ? computeDriveLevel(this.poleHits[idx], this.poleTargets[idx])
+                    : 0;
             if (end == TentPoleEnd.FRONT) {
                 BlockState coreState = ModBlocks.TENT_CORE.get().defaultBlockState()
                         .setValue(TentCoreBlock.FACING, this.facing)
@@ -882,7 +950,8 @@ public class TentCoreBlockEntity extends BlockEntity {
                     BlockState topState = ModBlocks.TENT_POLE.get().defaultBlockState()
                             .setValue(TentPoleBlock.FACING, this.facing)
                             .setValue(TentPoleBlock.SLOT, TentPoleSlot.FRONT_TOP)
-                            .setValue(TentPoleBlock.STAGE, newStage);
+                            .setValue(TentPoleBlock.STAGE, newStage)
+                            .setValue(TentPoleBlock.DRIVE_LEVEL, driveLevel);
                     this.level.setBlock(topPos, topState, Block.UPDATE_ALL);
                 }
             } else {
@@ -900,20 +969,53 @@ public class TentCoreBlockEntity extends BlockEntity {
                         BlockState baseState = ModBlocks.TENT_POLE.get().defaultBlockState()
                                 .setValue(TentPoleBlock.FACING, this.facing)
                                 .setValue(TentPoleBlock.SLOT, TentPoleSlot.BACK_BASE)
-                                .setValue(TentPoleBlock.STAGE, newStage);
+                                .setValue(TentPoleBlock.STAGE, newStage)
+                                .setValue(TentPoleBlock.DRIVE_LEVEL, driveLevel);
                         this.level.setBlock(basePos, baseState, Block.UPDATE_ALL);
                     }
                     if (canPlacePoleCell(topPos)) {
                         BlockState topState = ModBlocks.TENT_POLE.get().defaultBlockState()
                                 .setValue(TentPoleBlock.FACING, this.facing)
                                 .setValue(TentPoleBlock.SLOT, TentPoleSlot.BACK_TOP)
-                                .setValue(TentPoleBlock.STAGE, newStage);
+                                .setValue(TentPoleBlock.STAGE, newStage)
+                                .setValue(TentPoleBlock.DRIVE_LEVEL, driveLevel);
                         this.level.setBlock(topPos, topState, Block.UPDATE_ALL);
                     }
                 }
             }
         }
-        syncToClient();
+    }
+
+    private boolean rollSingleHitDrive(CampingHammerItem hammer, int nextHits, int target) {
+        if (!Config.progressiveHammering || nextHits >= target) {
+            return false;
+        }
+        double chance = hammer.getSingleHitChance();
+        if (chance >= 1.0D) {
+            return true;
+        }
+        return nextHits == 1 && this.level != null && this.level.random.nextDouble() < chance;
+    }
+
+    private byte rollRequiredHits(BlockPos pos) {
+        if (this.level == null) {
+            return 2;
+        }
+        BlockState ground = this.level.getBlockState(pos.below());
+        if (ground.is(BlockTags.MINEABLE_WITH_SHOVEL)) {
+            return (byte) (1 + this.level.random.nextInt(3));
+        }
+        if (ground.is(BlockTags.MINEABLE_WITH_PICKAXE)) {
+            return (byte) (2 + this.level.random.nextInt(3));
+        }
+        return (byte) (2 + this.level.random.nextInt(2));
+    }
+
+    private static int computeDriveLevel(int hits, int target) {
+        if (hits <= 0 || target <= 1) {
+            return 0;
+        }
+        return Math.min(3, Math.max(1, Math.round((hits * 4.0F) / (float) target)));
     }
 
     private List<BlockPos> findBlockedPoleCells() {
@@ -948,32 +1050,54 @@ public class TentCoreBlockEntity extends BlockEntity {
         }
     }
 
-    private void playHammerFeedback(BlockPos pos, boolean heavyPole) {
+    private void playHammerFeedback(BlockPos pos, boolean heavyPole, boolean driven, boolean singleHit, float progress) {
         if (this.level == null) {
             return;
         }
-        float basePitch = heavyPole ? 0.72F : 0.88F;
-        float pitch = basePitch + this.level.random.nextFloat() * 0.18F;
-        this.level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.95F, pitch);
-        this.level.playSound(null, pos, SoundEvents.ROOTED_DIRT_PLACE, SoundSource.BLOCKS, 0.75F, 0.9F);
+        BlockState ground = this.level.getBlockState(pos.below());
+        if (ground.isAir()) {
+            ground = Blocks.DIRT.defaultBlockState();
+        }
+        float basePitch = heavyPole ? 0.68F : 0.84F;
+        float pitch = basePitch + progress * 0.24F + this.level.random.nextFloat() * 0.08F;
+        this.level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, driven ? 0.95F : 0.78F, pitch);
+        var soundType = ground.getSoundType(this.level, pos.below(), null);
+        this.level.playSound(
+                null,
+                pos,
+                driven ? soundType.getPlaceSound() : soundType.getHitSound(),
+                SoundSource.BLOCKS,
+                driven ? 0.8F : 0.65F,
+                0.85F + progress * 0.2F
+        );
 
         if (this.level instanceof ServerLevel serverLevel) {
-            BlockState ground = serverLevel.getBlockState(pos.below());
-            if (ground.isAir()) {
-                ground = Blocks.DIRT.defaultBlockState();
-            }
+            int groundParticles = driven ? (heavyPole ? 16 : 12) : (heavyPole ? 8 : 6);
             serverLevel.sendParticles(
                     new BlockParticleOption(ParticleTypes.BLOCK, ground),
                     pos.getX() + 0.5,
                     pos.getY() + 0.14,
                     pos.getZ() + 0.5,
-                    heavyPole ? 16 : 12,
+                    groundParticles,
                     0.18,
                     0.12,
                     0.18,
-                    0.08
+                    driven ? 0.08 : 0.05
             );
-            spawnWoodParticles(pos, heavyPole ? 8 : 5);
+            spawnWoodParticles(pos, driven ? (heavyPole ? 8 : 5) : 3);
+            if (singleHit) {
+                serverLevel.sendParticles(
+                        ParticleTypes.CRIT,
+                        pos.getX() + 0.5,
+                        pos.getY() + (heavyPole ? 1.0 : 0.5),
+                        pos.getZ() + 0.5,
+                        7,
+                        0.16,
+                        0.16,
+                        0.16,
+                        0.06
+                );
+            }
         }
     }
 
@@ -1116,7 +1240,11 @@ public class TentCoreBlockEntity extends BlockEntity {
 
         // Clear immediately before block removal so re-entry can never duplicate drops
         Arrays.fill(this.stakes, StakeStage.MARKER);
+        Arrays.fill(this.stakeHits, (byte) 0);
+        Arrays.fill(this.stakeTargets, (byte) 0);
         Arrays.fill(this.poles, PoleStage.EMPTY);
+        Arrays.fill(this.poleHits, (byte) 0);
+        Arrays.fill(this.poleTargets, (byte) 0);
         this.ropesMask = 0;
         this.ropeItems.clear();
         this.hasTarp = false;
@@ -1267,12 +1395,16 @@ public class TentCoreBlockEntity extends BlockEntity {
             stakeBytes[i] = (byte) this.stakes[i].getId();
         }
         tag.putByteArray(TAG_STAKES, stakeBytes);
+        tag.putByteArray(TAG_STAKE_HITS, Arrays.copyOf(this.stakeHits, this.stakeHits.length));
+        tag.putByteArray(TAG_STAKE_TARGETS, Arrays.copyOf(this.stakeTargets, this.stakeTargets.length));
 
         byte[] poleBytes = new byte[this.poles.length];
         for (int i = 0; i < this.poles.length; i++) {
             poleBytes[i] = (byte) this.poles[i].getId();
         }
         tag.putByteArray(TAG_POLES, poleBytes);
+        tag.putByteArray(TAG_POLE_HITS, Arrays.copyOf(this.poleHits, this.poleHits.length));
+        tag.putByteArray(TAG_POLE_TARGETS, Arrays.copyOf(this.poleTargets, this.poleTargets.length));
 
         tag.putByte(TAG_ROPES_MASK, this.ropesMask);
 
@@ -1305,10 +1437,32 @@ public class TentCoreBlockEntity extends BlockEntity {
             this.stakes[i] = StakeStage.byId(stakeBytes[i]);
         }
 
+        if (tag.contains(TAG_STAKE_HITS, Tag.TAG_BYTE_ARRAY)) {
+            byte[] loaded = tag.getByteArray(TAG_STAKE_HITS);
+            Arrays.fill(this.stakeHits, (byte) 0);
+            System.arraycopy(loaded, 0, this.stakeHits, 0, Math.min(this.stakeHits.length, loaded.length));
+        }
+        if (tag.contains(TAG_STAKE_TARGETS, Tag.TAG_BYTE_ARRAY)) {
+            byte[] loaded = tag.getByteArray(TAG_STAKE_TARGETS);
+            Arrays.fill(this.stakeTargets, (byte) 0);
+            System.arraycopy(loaded, 0, this.stakeTargets, 0, Math.min(this.stakeTargets.length, loaded.length));
+        }
+
         byte[] poleBytes = tag.getByteArray(TAG_POLES);
         Arrays.fill(this.poles, PoleStage.EMPTY);
         for (int i = 0; i < Math.min(this.poles.length, poleBytes.length); i++) {
             this.poles[i] = PoleStage.byId(poleBytes[i]);
+        }
+
+        if (tag.contains(TAG_POLE_HITS, Tag.TAG_BYTE_ARRAY)) {
+            byte[] loaded = tag.getByteArray(TAG_POLE_HITS);
+            Arrays.fill(this.poleHits, (byte) 0);
+            System.arraycopy(loaded, 0, this.poleHits, 0, Math.min(this.poleHits.length, loaded.length));
+        }
+        if (tag.contains(TAG_POLE_TARGETS, Tag.TAG_BYTE_ARRAY)) {
+            byte[] loaded = tag.getByteArray(TAG_POLE_TARGETS);
+            Arrays.fill(this.poleTargets, (byte) 0);
+            System.arraycopy(loaded, 0, this.poleTargets, 0, Math.min(this.poleTargets.length, loaded.length));
         }
 
         this.ropesMask = tag.getByte(TAG_ROPES_MASK);
@@ -1355,6 +1509,10 @@ public class TentCoreBlockEntity extends BlockEntity {
     public CompoundTag getUpdateTag() {
         CompoundTag tag = saveWithoutMetadata();
         tag.remove(TAG_ROPE_ITEMS);
+        tag.remove(TAG_STAKE_HITS);
+        tag.remove(TAG_STAKE_TARGETS);
+        tag.remove(TAG_POLE_HITS);
+        tag.remove(TAG_POLE_TARGETS);
         if (!this.activeRopeAnchors.isEmpty()) {
             CompoundTag anchorsTag = new CompoundTag();
             for (Map.Entry<UUID, TentAnchorNode> entry : this.activeRopeAnchors.entrySet()) {
