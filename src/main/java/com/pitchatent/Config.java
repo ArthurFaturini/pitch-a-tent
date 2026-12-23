@@ -1,6 +1,7 @@
 package com.pitchatent;
 
 import com.pitchatent.item.HammerTier;
+import com.pitchatent.tent.HammeringRules;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -19,6 +20,7 @@ public class Config {
 
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
+    // Preserved top-level keys from v1.0 / v1.1 for full backwards compatibility with existing saves
     private static final ForgeConfigSpec.EnumValue<StringFallbackMode> STRING_FALLBACK_MODE = BUILDER
             .comment(
                     "Controls whether vanilla minecraft:string can be used as tent rope.",
@@ -31,7 +33,7 @@ public class Config {
     private static final ForgeConfigSpec.BooleanValue PROGRESSIVE_HAMMERING = BUILDER
             .comment(
                     "When true, stakes and poles require multiple hits based on ground hardness",
-                    "(1-3 hits on soft ground #minecraft:mineable/shovel, 2-4 hits on hard ground #minecraft:mineable/pickaxe).",
+                    "(configured under [hammering]).",
                     "When false, any Camping Hammer drives stakes and poles in a single hit."
             )
             .define("progressiveHammering", true);
@@ -54,6 +56,17 @@ public class Config {
     private static final ForgeConfigSpec.DoubleValue IRON_HAMMER_SINGLE_HIT_CHANCE;
     private static final ForgeConfigSpec.DoubleValue GOLDEN_HAMMER_SINGLE_HIT_CHANCE;
     private static final ForgeConfigSpec.DoubleValue DIAMOND_HAMMER_SINGLE_HIT_CHANCE;
+
+    private static final ForgeConfigSpec.IntValue SOFT_GROUND_MIN_HITS;
+    private static final ForgeConfigSpec.IntValue SOFT_GROUND_MAX_HITS;
+    private static final ForgeConfigSpec.IntValue HARD_GROUND_MIN_HITS;
+    private static final ForgeConfigSpec.IntValue HARD_GROUND_MAX_HITS;
+    private static final ForgeConfigSpec.IntValue DEFAULT_GROUND_MIN_HITS;
+    private static final ForgeConfigSpec.IntValue DEFAULT_GROUND_MAX_HITS;
+    private static final ForgeConfigSpec.BooleanValue CONSUME_HAMMER_DURABILITY;
+
+    private static final ForgeConfigSpec.BooleanValue REQUIRE_HAMMER_TO_DISASSEMBLE;
+    private static final ForgeConfigSpec.DoubleValue MAX_ROPE_STRETCH_DISTANCE;
 
     static {
         BUILDER.push("hammers");
@@ -89,6 +102,54 @@ public class Config {
                 .comment("Probability (0.0 to 1.0) that a Diamond Camping Hammer drives a stake/pole in a single hit.")
                 .defineInRange("diamondSingleHitChance", HammerTier.DIAMOND.getDefaultSingleHitChance(), 0.0D, 1.0D);
         BUILDER.pop();
+
+        BUILDER.push("hammering");
+        SOFT_GROUND_MIN_HITS = BUILDER
+                .comment("Minimum hits required on soft ground (#minecraft:mineable/shovel) when progressiveHammering is enabled.")
+                .defineInRange("softGroundMinHits", 1, HammeringRules.MIN_ALLOWED_HITS, HammeringRules.MAX_ALLOWED_HITS);
+        SOFT_GROUND_MAX_HITS = BUILDER
+                .comment("Maximum hits required on soft ground (#minecraft:mineable/shovel). Safely normalized if min > max.")
+                .defineInRange("softGroundMaxHits", 3, HammeringRules.MIN_ALLOWED_HITS, HammeringRules.MAX_ALLOWED_HITS);
+        HARD_GROUND_MIN_HITS = BUILDER
+                .comment("Minimum hits required on hard ground (#minecraft:mineable/pickaxe) when progressiveHammering is enabled.")
+                .defineInRange("hardGroundMinHits", 2, HammeringRules.MIN_ALLOWED_HITS, HammeringRules.MAX_ALLOWED_HITS);
+        HARD_GROUND_MAX_HITS = BUILDER
+                .comment("Maximum hits required on hard ground (#minecraft:mineable/pickaxe). Safely normalized if min > max.")
+                .defineInRange("hardGroundMaxHits", 4, HammeringRules.MIN_ALLOWED_HITS, HammeringRules.MAX_ALLOWED_HITS);
+        DEFAULT_GROUND_MIN_HITS = BUILDER
+                .comment("Minimum hits required on other solid blocks (neither shovel- nor pickaxe-mineable).")
+                .defineInRange("defaultGroundMinHits", 2, HammeringRules.MIN_ALLOWED_HITS, HammeringRules.MAX_ALLOWED_HITS);
+        DEFAULT_GROUND_MAX_HITS = BUILDER
+                .comment("Maximum hits required on other solid blocks. Safely normalized if min > max.")
+                .defineInRange("defaultGroundMaxHits", 3, HammeringRules.MIN_ALLOWED_HITS, HammeringRules.MAX_ALLOWED_HITS);
+        CONSUME_HAMMER_DURABILITY = BUILDER
+                .comment("When true (default), hammering stakes and poles consumes 1 hammer durability in Survival. Set false for unbreakable hammering.")
+                .define("consumeHammerDurability", true);
+        BUILDER.pop();
+
+        BUILDER.push("tent");
+        REQUIRE_HAMMER_TO_DISASSEMBLE = BUILDER
+                .comment(
+                        "When true (default), packing up a tent with Shift + Right-Click strictly requires a Camping Hammer.",
+                        "When false, Shift + Right-Click with an empty main hand can also disassemble a tent",
+                        "(if a Groundsheet is installed, the first Shift + Right-Click on any tent part removes only the Groundsheet)."
+                )
+                .define("requireHammerToDisassemble", true);
+        BUILDER.pop();
+
+        BUILDER.push("ropes");
+        MAX_ROPE_STRETCH_DISTANCE = BUILDER
+                .comment(
+                        "Maximum distance in blocks a player can walk away from an anchor while stretching a tent rope before cancelling.",
+                        "Minimum 6.0 guarantees comfortable diagonal traversal across the 5x4 tent footprint."
+                )
+                .defineInRange(
+                        "maxRopeStretchDistance",
+                        HammeringRules.DEFAULT_ROPE_STRETCH_DISTANCE,
+                        HammeringRules.MIN_ROPE_STRETCH_DISTANCE,
+                        HammeringRules.MAX_ROPE_STRETCH_DISTANCE
+                );
+        BUILDER.pop();
     }
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
@@ -96,6 +157,17 @@ public class Config {
     public static StringFallbackMode stringFallbackMode = StringFallbackMode.AUTO;
     public static boolean progressiveHammering = true;
     public static boolean giveManualOnFirstJoin = false;
+
+    public static int softGroundMinHits = 1;
+    public static int softGroundMaxHits = 3;
+    public static int hardGroundMinHits = 2;
+    public static int hardGroundMaxHits = 4;
+    public static int defaultGroundMinHits = 2;
+    public static int defaultGroundMaxHits = 3;
+    public static boolean consumeHammerDurability = true;
+
+    public static boolean requireHammerToDisassemble = true;
+    public static double maxRopeStretchDistance = HammeringRules.DEFAULT_ROPE_STRETCH_DISTANCE;
 
     private static int woodHammerDurability = HammerTier.WOOD.getDefaultDurability();
     private static int stoneHammerDurability = HammerTier.STONE.getDefaultDurability();
@@ -145,6 +217,17 @@ public class Config {
         ironHammerSingleHitChance = IRON_HAMMER_SINGLE_HIT_CHANCE.get();
         goldenHammerSingleHitChance = GOLDEN_HAMMER_SINGLE_HIT_CHANCE.get();
         diamondHammerSingleHitChance = DIAMOND_HAMMER_SINGLE_HIT_CHANCE.get();
+
+        softGroundMinHits = SOFT_GROUND_MIN_HITS.get();
+        softGroundMaxHits = SOFT_GROUND_MAX_HITS.get();
+        hardGroundMinHits = HARD_GROUND_MIN_HITS.get();
+        hardGroundMaxHits = HARD_GROUND_MAX_HITS.get();
+        defaultGroundMinHits = DEFAULT_GROUND_MIN_HITS.get();
+        defaultGroundMaxHits = DEFAULT_GROUND_MAX_HITS.get();
+        consumeHammerDurability = CONSUME_HAMMER_DURABILITY.get();
+
+        requireHammerToDisassemble = REQUIRE_HAMMER_TO_DISASSEMBLE.get();
+        maxRopeStretchDistance = HammeringRules.clampRopeStretchDistance(MAX_ROPE_STRETCH_DISTANCE.get());
     }
 
     private static void resetDefaults() {
@@ -163,6 +246,17 @@ public class Config {
         ironHammerSingleHitChance = HammerTier.IRON.getDefaultSingleHitChance();
         goldenHammerSingleHitChance = HammerTier.GOLD.getDefaultSingleHitChance();
         diamondHammerSingleHitChance = HammerTier.DIAMOND.getDefaultSingleHitChance();
+
+        softGroundMinHits = 1;
+        softGroundMaxHits = 3;
+        hardGroundMinHits = 2;
+        hardGroundMaxHits = 4;
+        defaultGroundMinHits = 2;
+        defaultGroundMaxHits = 3;
+        consumeHammerDurability = true;
+
+        requireHammerToDisassemble = true;
+        maxRopeStretchDistance = HammeringRules.DEFAULT_ROPE_STRETCH_DISTANCE;
     }
 
     @SubscribeEvent

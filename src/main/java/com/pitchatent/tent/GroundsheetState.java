@@ -47,10 +47,15 @@ public final class GroundsheetState {
     }
 
     /**
-     * Strict interaction policy for Shift + Right-Click on any tent part:
-     * - Disassembling the tent requires a CampingHammerItem (never an empty hand).
-     * - Removing only the Groundsheet uses Shift + Right-Click with an empty hand on a pole/sidewall
-     *   of a COMPLETE tent that currently has a Groundsheet installed; otherwise it is a no-op.
+     * Interaction policy for Shift + Right-Click on any tent part:
+     * - Holding a CampingHammerItem always disassembles the tent.
+     * - Holding any other non-empty item (beds, chests, lanterns, etc.) is ALWAYS a no-op so
+     *   decorating the tent interior while sneaking can never accidentally disassemble it.
+     * - When requireHammerToDisassemble is true (default): empty main hand removes only the Groundsheet
+     *   on poles/sidewalls of a COMPLETE tent with a Groundsheet installed; otherwise no-op.
+     * - When requireHammerToDisassemble is false: empty main hand on ANY part of a COMPLETE tent with
+     *   a Groundsheet installed prioritizes removing only the Groundsheet first; once no Groundsheet
+     *   is installed (or on incomplete tents), empty main hand disassembles the tent.
      */
     public enum SneakAction {
         DISASSEMBLE_TENT,
@@ -65,11 +70,35 @@ public final class GroundsheetState {
             boolean groundsheetInstalled,
             boolean supportsGroundsheetRemoval
     ) {
+        return resolveSneakAction(
+                holdingHammer,
+                emptyHand,
+                tentComplete,
+                groundsheetInstalled,
+                supportsGroundsheetRemoval,
+                true
+        );
+    }
+
+    public static SneakAction resolveSneakAction(
+            boolean holdingHammer,
+            boolean emptyHand,
+            boolean tentComplete,
+            boolean groundsheetInstalled,
+            boolean supportsGroundsheetRemoval,
+            boolean requireHammerToDisassemble
+    ) {
         if (holdingHammer) {
             return SneakAction.DISASSEMBLE_TENT;
         }
-        if (emptyHand && tentComplete && groundsheetInstalled && supportsGroundsheetRemoval) {
+        if (!emptyHand) {
+            return SneakAction.NONE;
+        }
+        if (tentComplete && groundsheetInstalled && (supportsGroundsheetRemoval || !requireHammerToDisassemble)) {
             return SneakAction.REMOVE_GROUNDSHEET;
+        }
+        if (!requireHammerToDisassemble) {
+            return SneakAction.DISASSEMBLE_TENT;
         }
         return SneakAction.NONE;
     }

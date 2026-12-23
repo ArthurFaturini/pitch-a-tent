@@ -51,14 +51,21 @@ public final class TentInteractionEvents {
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
         BlockState state = level.getBlockState(pos);
-        if (!supportsGroundsheetRemoval(state)) {
-            return;
-        }
         if (state.getBlock() instanceof ITentPartBlock partBlock) {
             TentCoreBlockEntity core = partBlock.getCoreBlockEntity(level, pos, state);
-            if (core != null && core.getStage() == TentStage.COMPLETE && core.hasGroundsheet()) {
-                event.setUseBlock(Event.Result.ALLOW);
-                event.setUseItem(Event.Result.DENY);
+            if (core != null) {
+                GroundsheetState.SneakAction action = GroundsheetState.resolveSneakAction(
+                        false,
+                        true,
+                        core.getStage() == TentStage.COMPLETE,
+                        core.hasGroundsheet(),
+                        supportsGroundsheetRemoval(state),
+                        Config.requireHammerToDisassemble
+                );
+                if (action != GroundsheetState.SneakAction.NONE) {
+                    event.setUseBlock(Event.Result.ALLOW);
+                    event.setUseItem(Event.Result.DENY);
+                }
             }
         }
     }
