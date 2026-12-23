@@ -1,0 +1,38 @@
+{
+  "parent": "pitchatent:camping/pitch_first_tent",
+  "display": {
+    "icon": {
+      "item": "minecraft:water_bucket"
+    },
+    "title": {
+      "translate": "advancement.pitchatent.true_colors.title"
+    },
+    "description": {
+      "translate": "advancement.pitchatent.true_colors.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "used_dyed_fabric": {
+      "trigger": "pitchatent:tent_action",
+      "conditions": {
+        "action": "use_dyed_fabric"
+      }
+    },
+    "washed_fabric": {
+      "trigger": "pitchatent:tent_action",
+      "conditions": {
+        "action": "wash_fabric"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "used_dyed_fabric",
+      "washed_fabric"
+    ]
+  ]
+}

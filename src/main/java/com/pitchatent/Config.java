@@ -36,6 +36,13 @@ public class Config {
             )
             .define("progressiveHammering", true);
 
+    private static final ForgeConfigSpec.BooleanValue GIVE_MANUAL_ON_FIRST_JOIN = BUILDER
+            .comment(
+                    "When true, players automatically receive 1 Camping Manual the first time they join the world.",
+                    "Disabled by default to preserve a Vanilla+ experience (craftable with book + stick + string)."
+            )
+            .define("giveManualOnFirstJoin", false);
+
     private static final ForgeConfigSpec.IntValue WOOD_HAMMER_DURABILITY;
     private static final ForgeConfigSpec.IntValue STONE_HAMMER_DURABILITY;
     private static final ForgeConfigSpec.IntValue IRON_HAMMER_DURABILITY;
@@ -88,6 +95,7 @@ public class Config {
 
     public static StringFallbackMode stringFallbackMode = StringFallbackMode.AUTO;
     public static boolean progressiveHammering = true;
+    public static boolean giveManualOnFirstJoin = false;
 
     private static int woodHammerDurability = HammerTier.WOOD.getDefaultDurability();
     private static int stoneHammerDurability = HammerTier.STONE.getDefaultDurability();
@@ -124,6 +132,7 @@ public class Config {
     private static void bake() {
         stringFallbackMode = STRING_FALLBACK_MODE.get();
         progressiveHammering = PROGRESSIVE_HAMMERING.get();
+        giveManualOnFirstJoin = GIVE_MANUAL_ON_FIRST_JOIN.get();
 
         woodHammerDurability = WOOD_HAMMER_DURABILITY.get();
         stoneHammerDurability = STONE_HAMMER_DURABILITY.get();
@@ -141,6 +150,7 @@ public class Config {
     private static void resetDefaults() {
         stringFallbackMode = StringFallbackMode.AUTO;
         progressiveHammering = true;
+        giveManualOnFirstJoin = false;
 
         woodHammerDurability = HammerTier.WOOD.getDefaultDurability();
         stoneHammerDurability = HammerTier.STONE.getDefaultDurability();

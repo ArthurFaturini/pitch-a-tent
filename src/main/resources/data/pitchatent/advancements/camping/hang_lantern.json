@@ -1,0 +1,26 @@
+{
+  "parent": "pitchatent:camping/pitch_first_tent",
+  "display": {
+    "icon": {
+      "item": "minecraft:lantern"
+    },
+    "title": {
+      "translate": "advancement.pitchatent.hang_lantern.title"
+    },
+    "description": {
+      "translate": "advancement.pitchatent.hang_lantern.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "hung_lantern": {
+      "trigger": "pitchatent:tent_action",
+      "conditions": {
+        "action": "hang_lantern"
+      }
+    }
+  }
+}

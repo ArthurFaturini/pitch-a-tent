@@ -1,6 +1,7 @@
 package com.pitchatent.blockentity;
 
 import com.pitchatent.Config;
+import com.pitchatent.advancement.TentActionTrigger;
 import com.pitchatent.block.ITentPartBlock;
 import com.pitchatent.block.TentCanvasBlock;
 import com.pitchatent.block.TentCoreBlock;
@@ -13,6 +14,7 @@ import com.pitchatent.item.TentPoleItem;
 import com.pitchatent.item.TentStakeItem;
 import com.pitchatent.registry.ModBlockEntities;
 import com.pitchatent.registry.ModBlocks;
+import com.pitchatent.registry.ModCriteriaTriggers;
 import com.pitchatent.registry.ModItems;
 import com.pitchatent.tent.GroundsheetState;
 import com.pitchatent.tent.PoleStage;
@@ -43,6 +45,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -720,6 +723,9 @@ public class TentCoreBlockEntity extends BlockEntity {
 
         this.level.playSound(null, this.worldPosition, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 1.0F, 0.85F);
         this.level.playSound(null, this.worldPosition, SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.BLOCKS, 0.9F, 0.9F);
+        if (appliedColor != null && player instanceof ServerPlayer serverPlayer) {
+            ModCriteriaTriggers.TENT_ACTION.trigger(serverPlayer, TentActionTrigger.Action.USE_DYED_FABRIC);
+        }
         player.displayClientMessage(Component.translatable("message.pitchatent.tarp_draped"), true);
         syncToClient();
         return InteractionResult.CONSUME;
@@ -770,6 +776,12 @@ public class TentCoreBlockEntity extends BlockEntity {
             this.level.playSound(null, this.worldPosition, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.95F, 1.05F);
             this.level.playSound(null, this.worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.35F, 1.25F);
             spawnCompletionParticles();
+            if (player instanceof ServerPlayer serverPlayer) {
+                ModCriteriaTriggers.TENT_ACTION.trigger(serverPlayer, TentActionTrigger.Action.PITCH_TENT);
+                if (this.tarpColor != null) {
+                    ModCriteriaTriggers.TENT_ACTION.trigger(serverPlayer, TentActionTrigger.Action.USE_DYED_FABRIC);
+                }
+            }
             player.displayClientMessage(Component.translatable("message.pitchatent.tent_complete"), true);
         } else {
             player.displayClientMessage(
@@ -841,6 +853,12 @@ public class TentCoreBlockEntity extends BlockEntity {
 
         BlockPos interiorPos = TentGeometry.toWorldPos(this.worldPosition, this.facing, new Vec3i(0, 0, 1));
         this.level.playSound(null, interiorPos, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.95F, 0.95F);
+        if (player instanceof ServerPlayer serverPlayer) {
+            ModCriteriaTriggers.TENT_ACTION.trigger(serverPlayer, TentActionTrigger.Action.LAY_GROUNDSHEET);
+            if (newColor != null) {
+                ModCriteriaTriggers.TENT_ACTION.trigger(serverPlayer, TentActionTrigger.Action.USE_DYED_FABRIC);
+            }
+        }
         syncToClient();
         return InteractionResult.CONSUME;
     }

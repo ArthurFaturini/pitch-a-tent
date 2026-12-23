@@ -1,0 +1,32 @@
+{
+  "parent": "pitchatent:camping/root",
+  "display": {
+    "icon": {
+      "item": "pitchatent:diamond_camping_hammer"
+    },
+    "title": {
+      "translate": "advancement.pitchatent.diamond_hammer.title"
+    },
+    "description": {
+      "translate": "advancement.pitchatent.diamond_hammer.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_diamond_hammer": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "pitchatent:diamond_camping_hammer"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
