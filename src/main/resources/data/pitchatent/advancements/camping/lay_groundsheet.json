@@ -1,0 +1,26 @@
+{
+  "parent": "pitchatent:camping/pitch_first_tent",
+  "display": {
+    "icon": {
+      "item": "pitchatent:groundsheet"
+    },
+    "title": {
+      "translate": "advancement.pitchatent.lay_groundsheet.title"
+    },
+    "description": {
+      "translate": "advancement.pitchatent.lay_groundsheet.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "laid_groundsheet": {
+      "trigger": "pitchatent:tent_action",
+      "conditions": {
+        "action": "lay_groundsheet"
+      }
+    }
+  }
+}

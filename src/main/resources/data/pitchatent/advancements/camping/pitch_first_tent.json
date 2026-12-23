@@ -1,0 +1,26 @@
+{
+  "parent": "pitchatent:camping/gather_kit",
+  "display": {
+    "icon": {
+      "item": "pitchatent:tent_stake"
+    },
+    "title": {
+      "translate": "advancement.pitchatent.pitch_first_tent.title"
+    },
+    "description": {
+      "translate": "advancement.pitchatent.pitch_first_tent.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "pitched_tent": {
+      "trigger": "pitchatent:tent_action",
+      "conditions": {
+        "action": "pitch_tent"
+      }
+    }
+  }
+}

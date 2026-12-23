@@ -1,0 +1,41 @@
+{
+  "display": {
+    "icon": {
+      "item": "pitchatent:camping_hammer"
+    },
+    "title": {
+      "translate": "advancement.pitchatent.root.title"
+    },
+    "description": {
+      "translate": "advancement.pitchatent.root.description"
+    },
+    "background": "minecraft:textures/block/spruce_planks.png",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_camping_gear": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "pitchatent:camping_manual",
+              "pitchatent:camping_hammer",
+              "pitchatent:stone_camping_hammer",
+              "pitchatent:iron_camping_hammer",
+              "pitchatent:golden_camping_hammer",
+              "pitchatent:diamond_camping_hammer",
+              "pitchatent:tent_stake",
+              "pitchatent:tent_pole",
+              "pitchatent:canvas_tarp",
+              "pitchatent:groundsheet"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "parent": "pitchatent:camping/root",
+  "display": {
+    "icon": {
+      "item": "pitchatent:canvas_tarp"
+    },
+    "title": {
+      "translate": "advancement.pitchatent.gather_kit.title"
+    },
+    "description": {
+      "translate": "advancement.pitchatent.gather_kit.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_stakes": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "pitchatent:tent_stake"
+            ],
+            "count": {
+              "min": 4
+            }
+          }
+        ]
+      }
+    },
+    "has_poles": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "pitchatent:tent_pole"
+            ],
+            "count": {
+              "min": 2
+            }
+          }
+        ]
+      }
+    },
+    "has_tarp": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "pitchatent:canvas_tarp"
+            ],
+            "count": {
+              "min": 1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,14 +1,17 @@
 package com.pitchatent;
 
 import com.mojang.logging.LogUtils;
+import com.pitchatent.advancement.TentActionTrigger;
 import com.pitchatent.item.CanvasTarpItem;
 import com.pitchatent.registry.ModBlockEntities;
 import com.pitchatent.registry.ModBlocks;
 import com.pitchatent.registry.ModCreativeTabs;
+import com.pitchatent.registry.ModCriteriaTriggers;
 import com.pitchatent.registry.ModItems;
 import com.pitchatent.registry.ModRecipeSerializers;
 import com.pitchatent.tent.GroundsheetState;
 import net.minecraft.core.cauldron.CauldronInteraction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -44,7 +47,10 @@ public class PitchATentMod {
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
-        event.enqueueWork(PitchATentMod::registerCauldronInteractions);
+        event.enqueueWork(() -> {
+            ModCriteriaTriggers.register();
+            PitchATentMod.registerCauldronInteractions();
+        });
     }
 
     private static void registerCauldronInteractions() {
@@ -66,6 +72,9 @@ public class PitchATentMod {
                     }
                 }
                 player.awardStat(Stats.CLEAN_ARMOR);
+                if (player instanceof ServerPlayer serverPlayer) {
+                    ModCriteriaTriggers.TENT_ACTION.trigger(serverPlayer, TentActionTrigger.Action.WASH_FABRIC);
+                }
                 LayeredCauldronBlock.lowerFillLevel(state, level, pos);
                 level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.7F, 1.15F);
             }
