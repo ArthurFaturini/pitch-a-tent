@@ -61,6 +61,7 @@ Um **mod Vanilla+ de acampamento tátil** para Minecraft Forge 1.20.1 focado na 
 
 ## Links do Projeto
 
-- [Roadmap](ROADMAP.md) — Fases concluídas e versões planejadas (`v1.1` a `v3.0`).
+- [Roadmap](ROADMAP.md) — Marcos concluídos e versões planejadas (`v1.2` a `v3.0`).
+- [Changelog](CHANGELOG.md) — Notas de lançamento da `v1.1.0` e `v1.0.0`.
 - [Como Contribuir](CONTRIBUTING.md) — Ambiente de desenvolvimento, padrão de branches e guia de PRs.
 - [Licença](LICENSE.txt) — Distribuído sob a **Licença MIT**.

@@ -22,13 +22,14 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 
 ## Features
 
-- **Step-by-Step Tactile Pitching:** Walk around the footprint to place and hammer 4 corner stakes, raise and drive 2 center poles, tie 5 manual 3D ropes (1 ridgeline + 4 guy-lines), drape the canvas tarp, and tension all 4 corners.
-- **Open 3×2 Interior:** No custom beds or chests forced on you — the interior stays pure air so you can place vanilla beds, sleeping bags from mods like *Comforts*, chests, crafting tables, or campfires freely.
-- **16 Dyeable Colors + Cauldron Washing:** Craft a `Canvas Tarp` directly from matching colored wool, re-dye it in a crafting table with any `#forge:dyes`, or wash the dye off in a water cauldron to return to natural olive. All variants are stored via NBT (no item bloat).
-- **Interactive Front & Rear Doors:** Right-Click the front or back doorway independently to cycle between `OPEN`, `PARTIAL`, and `CLOSED` (with dynamic collision blocking mobs and players when closed).
-- **Ridge Lantern Support:** Hang vanilla `Lantern` or `Soul Lantern` directly underneath the interior ridge; packing up the tent safely drops the lantern without deleting it.
-- **Calibrated A-Frame Collision:** Crouch (`Shift`) to duck inside cleanly without head clipping through the sloped canvas, while walking unobstructed around the exterior.
-- **Clean Pack-Up:** `Shift + Right-Click` any part of the tent with a Camping Hammer (even with a shield, torch, or food in your offhand) or an empty hand to pack it up and recover every stake, pole, exact rope item, and colored tarp.
+- **Step-by-Step Tactile Pitching & Progressive Hammering:** Walk around the footprint to place and hammer 4 corner stakes and 2 center poles (1–3 hits on soft soil, 2–4 hits on hard stone, with progressive sinking, ground-tinted soil rings, and block-matched sounds/particles), tie 5 manual 3D ropes, drape the canvas tarp, and tension all 4 corners.
+- **5 Camping Hammer Tiers:** Progress from **Wood** → **Stone** → **Iron** → **Gold** → **Diamond** hammers, scaling durability, anvil enchanting (`Unbreaking`/`Mending`), and single-hit drive chance (up to 100% on Diamond).
+- **Optional 16-Color Groundsheet (Floor Tarp):** Lay a dyeable interior floor tarp inside any pitched tent without occupying physical blocks — beds, chests, and lanterns sit cleanly on top. `Shift + Right-Click` a pole or sidewall empty-handed to remove only the floor tarp.
+- **In-Game Guide (Zero Dependencies):** Includes a guided `Pitch A Tent` Advancements tab and a standalone 9-page **Camping Manual** (`book + stick + string`, optional first-join delivery via config) with live `en_us` / `pt_br` switching.
+- **Open Interior & Ridge Lantern Support:** Place vanilla beds, *Comforts* sleeping bags, chests, or hang a `Lantern` / `Soul Lantern` under the center ridge freely.
+- **16 Dyeable Colors + Cauldron Washing:** Craft `Canvas Tarp` and `Groundsheet` directly from matching colored wool, re-dye with `#forge:dyes`, or wash dye off in a water cauldron.
+- **Interactive Front & Rear Doors:** Right-Click the front or back doorway independently to cycle `OPEN` → `PARTIAL` → `CLOSED` (with dynamic collision blocking mobs and players when closed).
+- **Calibrated Collision & Hammer-Only Pack-Up:** Crouch (`Shift`) to enter cleanly without head clipping. `Shift + Right-Click` any tent part with any **Camping Hammer** to pack up and recover every stake, pole, exact rope item, dyed tarp, and groundsheet.
 - **Modded Rope Support:** Accepts `#forge:ropes` automatically (*Supplementaries*, *Farmer's Delight*, etc.), with configurable fallback to vanilla `minecraft:string`.
 
 ---
@@ -36,10 +37,12 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 ## How to Craft & Pitch
 
 ### Items
-- **Camping Hammer** (`PLP / _S_ / _S_` — planks, log, sticks): Drives stakes and poles into the ground and packs up tents.
+- **Camping Hammers (5 Tiers)** (`MLM / _S_ / _S_` — Wood, Stone, Iron, Gold, or Diamond + log + sticks): Drives stakes/poles progressively and packs up tents.
 - **Tent Stake** (`P / S` — plank over stick, crafts 4): Anchors the 4 corners of the `5×4×3` footprint.
 - **Tent Pole** (`S / S / S` — 3 sticks, crafts 2): Forms the front and rear A-Frame ridge supports.
-- **Canvas Tarp** (`WWW / SWS` — wool + string): Covers the roped frame. Use matching colored wool to craft a dyed tarp directly, or mixed wool for natural olive.
+- **Canvas Tarp** (`WWW / SWS` — wool + string): Covers the roped frame in natural olive or any of the 16 dye colors.
+- **Tent Groundsheet** (`WSW` — 2 wool + 1 string): Optional 16-color interior floor tarp.
+- **Camping Manual** (`book + stick + string`, shapeless): Standalone 9-page illustrated field guide.
 
 ### Pitching Flow
 1. **Stakes (4):** Right-Click flat, unobstructed ground with a `Tent Stake` to lock the blueprint, place the remaining 3 stakes on the corner markers, and hammer all 4 with the `Camping Hammer`.
@@ -61,6 +64,7 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 
 ## Project Links
 
-- [Roadmap](ROADMAP.md) — Completed phases and planned versions (`v1.1` through `v3.0`).
+- [Roadmap](ROADMAP.md) — Completed milestones and planned versions (`v1.2` through `v3.0`).
+- [Changelog](CHANGELOG.md) — Release notes for `v1.1.0` and `v1.0.0`.
 - [Contributing](CONTRIBUTING.md) — Development setup, branch conventions, and PR guidelines.
 - [License](LICENSE.txt) — Released under the **MIT License**.
