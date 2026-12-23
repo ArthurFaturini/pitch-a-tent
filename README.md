@@ -29,7 +29,7 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 - **Open Interior & Ridge Lantern Support:** Place vanilla beds, *Comforts* sleeping bags, chests, or hang a `Lantern` / `Soul Lantern` under the center ridge freely.
 - **16 Dyeable Colors + Cauldron Washing:** Craft `Canvas Tarp` and `Groundsheet` directly from matching colored wool, re-dye with `#forge:dyes`, or wash dye off in a water cauldron.
 - **Interactive Front & Rear Doors:** Right-Click the front or back doorway independently to cycle `OPEN` → `PARTIAL` → `CLOSED` (with dynamic collision blocking mobs and players when closed).
-- **Calibrated Collision & Hammer-Only Pack-Up:** Crouch (`Shift`) to enter cleanly without head clipping. `Shift + Right-Click` any tent part with any **Camping Hammer** to pack up and recover every stake, pole, exact rope item, dyed tarp, and groundsheet.
+- **Calibrated Collision & Configurable Pack-Up:** Crouch (`Shift`) to enter cleanly without head clipping. `Shift + Right-Click` any tent part with any **Camping Hammer** (or empty hand if configured) to pack up instantly (`INSTANT`) or step-by-step in reverse order (`REVERSE`), recovering every stake, pole, exact rope item, dyed tarp, groundsheet, and lantern.
 - **Modded Rope Support:** Accepts `#forge:ropes` automatically (*Supplementaries*, *Farmer's Delight*, etc.), with configurable fallback to vanilla `minecraft:string`.
 
 ---
@@ -49,7 +49,7 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 2. **Poles (2):** Place `Tent Poles` on the front and rear center markers and hammer both into the ground.
 3. **Ropes (5):** Holding rope (`#forge:ropes` or `minecraft:string`), Right-Click one anchor and walk to the target to tie the ridgeline (front pole ↔ rear pole) and all 4 corner guy-lines (pole ↔ stake).
 4. **Canvas & Tensioning:** Right-Click the frame with a `Canvas Tarp`, then Right-Click each of the 4 corner stakes to pull the tarp tight.
-5. **Use & Pack-Up:** Right-Click the front or rear door flaps to cycle `OPEN` → `PARTIAL` → `CLOSED`. `Shift + Right-Click` any tent block (with hammer or empty hand) to disassemble and retrieve all items.
+5. **Use & Pack-Up:** Right-Click the front or rear door flaps to cycle `OPEN` → `PARTIAL` → `CLOSED`. `Shift + Right-Click` any tent block with a **Camping Hammer** to pack up (supports `INSTANT` or step-by-step `REVERSE` teardown via server config).
 
 ---
 
@@ -57,14 +57,14 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 
 - **Minecraft / Forge:** `1.20.1` with Forge `[47,)` (compatible across all Forge 47.x builds, both Singleplayer and Dedicated Servers).
 - **Recipe Discovery:** Full vanilla **Recipe Book** unlock advancements and **JEI** support for all items and 16 colored tarp variants.
-- **Rope Mods:** Native `#forge:ropes` tag compatibility (plus server-synced `pitchatent-server.toml` config for `stringFallbackMode` and hammer durability).
+- **Rope Mods & Server Config:** Native `#forge:ropes` tag compatibility plus synced `pitchatent-server.toml` config (`stringFallbackMode`, `[hammers]`, `[hammering]`, `[tent]` including `disassemblyMode` and `requireHammerToDisassemble`, and `[ropes]` `maxRopeStretchDistance`).
 - **Embeddium + Oculus (Shaders):** Fully compatible. Because the continuous A-Frame canvas is rendered via a `BlockEntityRenderer`, enable **Block Entity Shadows** in your shaderpack settings if you want the canvas to cast real-time shadows.
 
 ---
 
 ## Project Links
 
-- [Roadmap](ROADMAP.md) — Completed milestones and planned versions (`v1.2` through `v3.0`).
-- [Changelog](CHANGELOG.md) — Release notes for `v1.1.0` and `v1.0.0`.
+- [Roadmap](ROADMAP.md) — Completed milestones and planned versions (`v1.3` through `v3.0`).
+- [Changelog](CHANGELOG.md) — Release notes for `v1.2.0`, `v1.1.0`, and `v1.0.0`.
 - [Contributing](CONTRIBUTING.md) — Development setup, branch conventions, and PR guidelines.
 - [License](LICENSE.txt) — Released under the **MIT License**.
