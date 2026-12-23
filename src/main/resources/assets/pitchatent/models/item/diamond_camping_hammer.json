@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "pitchatent:item/diamond_camping_hammer"
+  }
+}

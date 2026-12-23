@@ -1,6 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
+  "group": "pitchatent:camping_hammer",
   "pattern": [
     "PLP",
     " S ",

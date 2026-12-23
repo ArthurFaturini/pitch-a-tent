@@ -44,10 +44,10 @@ A Vanilla+ camping mod for **Minecraft Forge 1.20.1** focused on tactile, step-b
 ## Planned Versions
 
 ### v1.1 — Tactile Immersion & In-Game Guide
-- **Progressive Hammering:** Stakes and poles require 1–3 hits on soft ground (`#minecraft:mineable/shovel`) and 2–4 hits on hard ground (`#minecraft:mineable/pickaxe`), with progressive sinking and particles matching the block below.
-- **Hammer Tiers:** Wood, Stone, Iron, Gold, and Diamond hammers scaling durability and single-hit drive chance.
-- **Groundsheet (Floor Tarp):** Optional placeable fabric floor inside the `3×2` tent interior.
-- **In-Game Guide:** Guided Advancements tree + low-cost craftable Camping Manual (optional spawn grant via config).
+- [x] **Progressive Hammering:** Stakes and poles require 1–3 hits on soft ground (`#minecraft:mineable/shovel`) and 2–4 hits on hard ground (`#minecraft:mineable/pickaxe`), with progressive sinking, ground-tinted soil ring, and particles/sounds matching the block below.
+- [x] **Hammer Tiers:** Wood, Stone, Iron, Gold, and Diamond hammers scaling durability and single-hit drive chance.
+- [ ] **Groundsheet (Floor Tarp):** Optional placeable fabric floor inside the `3×2` tent interior.
+- [ ] **In-Game Guide:** Guided Advancements tree + low-cost craftable Camping Manual (optional spawn grant via config).
 
 ### v1.2 — Advanced Customization & Configs
 - **Configurable Disassembly Mode:** `INSTANT` (quick Shift+Right-Click) vs. `REVERSE` (step-by-step untying, removing canvas, ropes, poles, and stakes).

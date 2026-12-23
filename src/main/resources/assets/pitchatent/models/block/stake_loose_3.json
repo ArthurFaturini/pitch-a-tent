@@ -1,0 +1,47 @@
+{
+  "textures": {
+    "wood": "pitchatent:block/stake_wood",
+    "head": "pitchatent:block/stake_head",
+    "soil": "pitchatent:block/soil_ring",
+    "particle": "pitchatent:block/stake_wood"
+  },
+  "elements": [
+    {
+      "from": [6.6, 0.0, 6.6],
+      "to": [9.4, 0.48, 9.4],
+      "faces": {
+        "north": { "texture": "#soil", "tintindex": 1 },
+        "east": { "texture": "#soil", "tintindex": 1 },
+        "south": { "texture": "#soil", "tintindex": 1 },
+        "west": { "texture": "#soil", "tintindex": 1 },
+        "up": { "texture": "#soil", "tintindex": 1 },
+        "down": { "texture": "#soil", "tintindex": 1 }
+      }
+    },
+    {
+      "from": [7.1, 0.0, 7.1],
+      "to": [8.9, 4.9, 8.9],
+      "rotation": { "origin": [8.0, 0.0, 8.0], "axis": "z", "angle": 22.5 },
+      "faces": {
+        "north": { "texture": "#wood" },
+        "east": { "texture": "#wood" },
+        "south": { "texture": "#wood" },
+        "west": { "texture": "#wood" },
+        "down": { "texture": "#wood" }
+      }
+    },
+    {
+      "from": [7.0, 4.9, 7.0],
+      "to": [9.0, 6.2, 9.0],
+      "rotation": { "origin": [8.0, 0.0, 8.0], "axis": "z", "angle": 22.5 },
+      "faces": {
+        "north": { "texture": "#head" },
+        "east": { "texture": "#head" },
+        "south": { "texture": "#head" },
+        "west": { "texture": "#head" },
+        "up": { "texture": "#head" },
+        "down": { "texture": "#head" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "textures": {
+    "wood": "pitchatent:block/pole_wood",
+    "cap": "pitchatent:block/pole_cap",
+    "particle": "pitchatent:block/pole_wood"
+  },
+  "elements": [
+    {
+      "from": [6.8, 0.0, 6.8],
+      "to": [9.2, 15.8, 9.2],
+      "faces": {
+        "north": { "texture": "#wood" },
+        "east":  { "texture": "#wood" },
+        "south": { "texture": "#wood" },
+        "west":  { "texture": "#wood" },
+        "down":  { "texture": "#wood" }
+      }
+    },
+    {
+      "from": [6.6, 15.8, 6.6],
+      "to": [9.4, 17.2, 9.4],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#cap" },
+        "east":  { "uv": [0, 0, 16, 16], "texture": "#cap" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#cap" },
+        "west":  { "uv": [0, 0, 16, 16], "texture": "#cap" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#cap" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#cap" }
+      }
+    }
+  ]
+}
