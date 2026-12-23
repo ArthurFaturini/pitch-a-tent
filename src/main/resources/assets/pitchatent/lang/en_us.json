@@ -58,7 +58,7 @@
   "manual.pitchatent.page.groundsheet.title": "Tent Groundsheet",
   "manual.pitchatent.page.groundsheet.body": "Right-Click a pitched tent with a Groundsheet for a 16-color floor without blocking beds or chests. To remove only the floor, Shift + RMB a pole or sidewall empty-handed.",
   "manual.pitchatent.page.disassembly.title": "Packing Up Camp",
-  "manual.pitchatent.page.disassembly.body": "Shift + Right-Click any tent part with any Camping Hammer to pack safely. Every stake, pole, exact rope, dyed tarp, and groundsheet returns without touching interior blocks.",
+  "manual.pitchatent.page.disassembly.body": "Shift + RMB with a Camping Hammer packs up the tent. Config supports INSTANT or REVERSE (step-by-step) modes. All items return safely without touching interior blocks.",
   "tooltip.pitchatent.canvas_tarp_color_default": "Color: Natural Olive",
   "tooltip.pitchatent.canvas_tarp_color": "Color: %s",
 
@@ -116,5 +116,9 @@
   "message.pitchatent.corner_already_tight": "This corner is already fastened (%s/%s).",
   "message.pitchatent.tent_complete": "A-Frame tent pitched and tensioned!",
   "message.pitchatent.tent_disassembled_full": "Tent packed up (%s stakes, %s poles, %s ropes, %s tarp).",
-  "message.pitchatent.tent_disassembled_with_groundsheet": "Tent packed up (%s stakes, %s poles, %s ropes, %s tarp, 1 groundsheet)."
+  "message.pitchatent.tent_disassembled_with_groundsheet": "Tent packed up (%s stakes, %s poles, %s ropes, %s tarp, 1 groundsheet).",
+  "message.pitchatent.reverse_untension_corners": "Untension all 4 corner stakes first (%s remaining).",
+  "message.pitchatent.reverse_untie_ropes": "Untie all ropes first (%s remaining).",
+  "message.pitchatent.reverse_remove_poles": "Remove the tent poles before pulling the stakes (%s remaining).",
+  "message.pitchatent.reverse_click_placed_part": "Shift + Right-Click a placed stake or pole to pull it."
 }

@@ -18,13 +18,13 @@ A Vanilla+ camping mod for **Minecraft Forge 1.20.1** focused on tactile, step-b
 - **Groundsheet (Floor Tarp):** Optional dyeable 16-color interior floor tarp rendered via BER (zero physical block conflict with beds, chests, or lanterns), with cauldron washing, hammer-only tent disassembly, and empty-hand `Shift + Right-Click` removal on poles/sidewalls.
 - **In-Game Guide:** Guided `Pitch A Tent` Advancements tab (7 advancements with custom `pitchatent:tent_action` trigger) + standalone, zero-dependency 9-page **Camping Manual** book screen (live `en_us` / `pt_br` switching, item icons, keyboard navigation, and optional `giveManualOnFirstJoin` server config).
 
+### v1.2.0 — Advanced Customization & Configs
+- **Expanded Server Configs:** Server-synced configuration exposing progressive hammering hit ranges (soft/hard/default ground), hammer durability consumption toggle, hammer-required disassembly toggle, and max rope stretch distance.
+- **Configurable Disassembly Mode:** `INSTANT` (quick `Shift + Right-Click` with hammer, default) vs. `REVERSE` (step-by-step teardown in physical order — groundsheet, hanging ridge lantern, 4 corner tensions, canvas tarp, 5 ropes, 2 poles, and 4 stakes — with selective durability on hammered parts and resumable partial disassembly).
+
 ---
 
 ## Planned Versions
-
-### v1.2 — Advanced Customization & Configs
-- **Configurable Disassembly Mode:** `INSTANT` (quick Shift+Right-Click with hammer) vs. `REVERSE` (step-by-step untying, removing canvas, ropes, poles, and stakes).
-- Expanded configuration file exposing core rules (tool restrictions, rope behavior, hammer odds).
 
 ### v1.3 — Thermal & Survival Mod Compatibility
 - Soft-dependency integrations for **Cold Sweat**, **Tough As Nails**, and **Legendary Survival Overhaul** (zero hard dependencies).

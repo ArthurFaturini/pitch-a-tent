@@ -19,6 +19,7 @@ import com.pitchatent.registry.ModItems;
 import com.pitchatent.tent.GroundsheetState;
 import com.pitchatent.tent.HammeringRules;
 import com.pitchatent.tent.PoleStage;
+import com.pitchatent.tent.ReverseDisassemblyRules;
 import com.pitchatent.tent.RopeSessionManager;
 import com.pitchatent.tent.StakeStage;
 import com.pitchatent.tent.TentAnchorNode;
@@ -59,6 +60,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -1058,7 +1060,9 @@ public class TentCoreBlockEntity extends BlockEntity {
 
                 BlockPos topPos = TentGeometry.getPoleSlotPos(this.worldPosition, this.facing, this.tentType, TentPoleSlot.FRONT_TOP);
                 if (newStage == PoleStage.EMPTY) {
-                    if (this.level.getBlockState(topPos).getBlock() instanceof TentPoleBlock) {
+                    BlockState existingTop = this.level.getBlockState(topPos);
+                    if (existingTop.getBlock() instanceof TentPoleBlock partBlock
+                            && partBlock.resolveCorePos(topPos, existingTop).equals(this.worldPosition)) {
                         this.level.setBlock(topPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                     }
                 } else if (canPlacePoleCell(topPos)) {
@@ -1073,10 +1077,14 @@ public class TentCoreBlockEntity extends BlockEntity {
                 BlockPos basePos = TentGeometry.getPoleSlotPos(this.worldPosition, this.facing, this.tentType, TentPoleSlot.BACK_BASE);
                 BlockPos topPos = TentGeometry.getPoleSlotPos(this.worldPosition, this.facing, this.tentType, TentPoleSlot.BACK_TOP);
                 if (newStage == PoleStage.EMPTY) {
-                    if (this.level.getBlockState(basePos).getBlock() instanceof TentPoleBlock) {
+                    BlockState existingBase = this.level.getBlockState(basePos);
+                    if (existingBase.getBlock() instanceof TentPoleBlock partBlock
+                            && partBlock.resolveCorePos(basePos, existingBase).equals(this.worldPosition)) {
                         this.level.setBlock(basePos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                     }
-                    if (this.level.getBlockState(topPos).getBlock() instanceof TentPoleBlock) {
+                    BlockState existingTop = this.level.getBlockState(topPos);
+                    if (existingTop.getBlock() instanceof TentPoleBlock partBlock
+                            && partBlock.resolveCorePos(topPos, existingTop).equals(this.worldPosition)) {
                         this.level.setBlock(topPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                     }
                 } else {
@@ -1259,6 +1267,376 @@ public class TentCoreBlockEntity extends BlockEntity {
                     0.01
             );
         }
+    }
+
+    /**
+     * Unified Shift + Right-Click disassembly entrypoint respecting Config.disassemblyMode:
+     * - INSTANT: packs the entire tent cleanly in one click (v1.0/v1.1 default).
+     * - REVERSE: executes one physical step in reverse order without losing or duplicating items.
+     */
+    public InteractionResult handleDisassembleInteract(
+            BlockState clickedState,
+            Player player,
+            InteractionHand hand,
+            ItemStack stack
+    ) {
+        if (this.level == null) {
+            return InteractionResult.PASS;
+        }
+        if (Config.disassemblyMode == ReverseDisassemblyRules.DisassemblyMode.INSTANT) {
+            if (!this.level.isClientSide) {
+                disassemble(player);
+            }
+            return InteractionResult.sidedSuccess(this.level.isClientSide);
+        }
+        if (this.level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+        return executeReverseDisassembleStep(clickedState, player, hand, stack);
+    }
+
+    private InteractionResult executeReverseDisassembleStep(
+            BlockState clickedState,
+            Player player,
+            InteractionHand hand,
+            ItemStack stack
+    ) {
+        if (this.isDisassembling || this.level == null) {
+            return InteractionResult.PASS;
+        }
+
+        ReverseDisassemblyRules.TargetKind targetKind;
+        int targetIndex;
+        Block block = clickedState.getBlock();
+        if (block instanceof TentStakeBlock) {
+            targetKind = ReverseDisassemblyRules.TargetKind.CORNER;
+            targetIndex = clickedState.getValue(TentStakeBlock.CORNER).getIndex();
+        } else if (block instanceof TentCoreBlock) {
+            targetKind = ReverseDisassemblyRules.TargetKind.POLE;
+            targetIndex = TentPoleEnd.FRONT.getIndex();
+        } else if (block instanceof TentPoleBlock) {
+            targetKind = ReverseDisassemblyRules.TargetKind.POLE;
+            targetIndex = clickedState.getValue(TentPoleBlock.SLOT).getEnd().getIndex();
+        } else {
+            targetKind = ReverseDisassemblyRules.TargetKind.CANVAS;
+            targetIndex = -1;
+        }
+
+        BlockPos lanternPos = findHangingRidgeLanternPos();
+        ReverseDisassemblyRules.TentSnapshot snapshot = buildReverseSnapshot(lanternPos != null);
+        ReverseDisassemblyRules.ReverseStep step = ReverseDisassemblyRules.resolveStep(snapshot, targetKind, targetIndex);
+
+        switch (step.action()) {
+            case REMOVE_GROUNDSHEET -> {
+                return handleGroundsheetRemove(player);
+            }
+            case REMOVE_LANTERN -> {
+                if (lanternPos != null) {
+                    BlockState lanternState = this.level.getBlockState(lanternPos);
+                    ItemStack lanternStack = new ItemStack(lanternState.getBlock().asItem());
+                    this.level.setBlock(lanternPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                    giveOrDropItem(player, lanternStack);
+                    this.level.playSound(null, lanternPos, SoundEvents.LANTERN_BREAK, SoundSource.BLOCKS, 0.85F, 1.0F);
+                }
+                return InteractionResult.CONSUME;
+            }
+            case UNTENSION_CORNER -> {
+                TentCorner corner = TentCorner.values()[step.targetIndex()];
+                boolean wasComplete = this.stage == TentStage.COMPLETE;
+                setStakeStageInternal(corner, StakeStage.TARP_LOOSE);
+                this.stage = TentStage.TARP_TENSION;
+                if (wasComplete) {
+                    placeOrUpdateAllCanvas(false);
+                }
+                BlockPos cornerPos = TentGeometry.getCornerPos(this.worldPosition, this.facing, this.tentType, corner);
+                this.level.playSound(null, cornerPos, SoundEvents.LEASH_KNOT_BREAK, SoundSource.BLOCKS, 0.75F, 0.95F);
+                this.level.playSound(null, cornerPos, SoundEvents.WOOL_STEP, SoundSource.BLOCKS, 0.8F, 0.9F);
+                syncToClient();
+                return InteractionResult.CONSUME;
+            }
+            case REMOVE_TARP -> {
+                ItemStack tarpToReturn = CanvasTarpItem.setColor(new ItemStack(ModItems.CANVAS_TARP.get(), 1), this.tarpColor);
+                this.hasTarp = false;
+                this.tarpColor = null;
+                this.frontDoorState = TentDoorState.OPEN;
+                this.backDoorState = TentDoorState.CLOSED;
+                this.stage = ReverseDisassemblyRules.resolveStageForSnapshot(buildReverseSnapshot(false));
+
+                removeOwnedCanvasBlocksSafely();
+                for (TentCorner corner : TentCorner.values()) {
+                    setStakeStageInternal(corner, StakeStage.HAMMERED);
+                }
+
+                giveOrDropItem(player, tarpToReturn);
+                this.level.playSound(null, this.worldPosition, SoundEvents.WOOL_BREAK, SoundSource.BLOCKS, 0.95F, 0.9F);
+                this.level.playSound(null, this.worldPosition, SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.BLOCKS, 0.8F, 0.85F);
+                syncToClient();
+                return InteractionResult.CONSUME;
+            }
+            case UNTIE_ROPE -> {
+                TentRopeEdge edge = step.ropeEdge();
+                if (edge == null) {
+                    return InteractionResult.PASS;
+                }
+                RopeSessionManager.clearSessionsForTent(this.level, this.worldPosition);
+                this.activeRopeAnchors.clear();
+                this.ropesMask &= (byte) ~edge.getBitMask();
+                this.stage = ReverseDisassemblyRules.resolveStageForSnapshot(buildReverseSnapshot(false));
+
+                ItemStack poppedRope = !this.ropeItems.isEmpty()
+                        ? this.ropeItems.remove(this.ropeItems.size() - 1)
+                        : ItemStack.EMPTY;
+                if (!poppedRope.isEmpty()) {
+                    giveOrDropItem(player, poppedRope);
+                }
+
+                Vec3 startPos = TentGeometry.getAnchorWorldPos(this.worldPosition, this.facing, this.tentType, edge.getStart());
+                Vec3 endPos = TentGeometry.getAnchorWorldPos(this.worldPosition, this.facing, this.tentType, edge.getEnd());
+                Vec3 mid = startPos.lerp(endPos, 0.5);
+                BlockPos soundPos = BlockPos.containing(mid.x, mid.y, mid.z);
+                this.level.playSound(null, soundPos, SoundEvents.LEASH_KNOT_BREAK, SoundSource.BLOCKS, 0.8F, 1.0F);
+                if (this.level instanceof ServerLevel serverLevel) {
+                    serverLevel.sendParticles(ParticleTypes.CLOUD, mid.x, mid.y, mid.z, 4, 0.08, 0.08, 0.08, 0.01);
+                }
+
+                syncToClient();
+                return InteractionResult.CONSUME;
+            }
+            case PULL_POLE -> {
+                TentPoleEnd end = TentPoleEnd.values()[step.targetIndex()];
+                if (step.consumesHammerDurability() && stack.getItem() instanceof CampingHammerItem) {
+                    damageHammer(stack, player, hand);
+                }
+                int idx = end.getIndex();
+                RopeSessionManager.clearSessionsForTent(this.level, this.worldPosition);
+                this.activeRopeAnchors.clear();
+                this.poleHits[idx] = 0;
+                this.poleTargets[idx] = 0;
+                this.poles[idx] = PoleStage.MARKER;
+                this.stage = ReverseDisassemblyRules.resolveStageForSnapshot(buildReverseSnapshot(false));
+                BlockPos basePos = TentGeometry.getPoleBasePos(this.worldPosition, this.facing, this.tentType, end);
+
+                try {
+                    this.isDisassembling = true;
+                    if (countPlacedPoles() == 0) {
+                        setPoleStageInternal(TentPoleEnd.FRONT, PoleStage.EMPTY);
+                        setPoleStageInternal(TentPoleEnd.BACK, PoleStage.EMPTY);
+                    } else {
+                        setPoleStageInternal(end, PoleStage.MARKER);
+                    }
+                } finally {
+                    this.isDisassembling = false;
+                }
+
+                giveOrDropItem(player, new ItemStack(ModItems.TENT_POLE.get(), 1));
+                playPullPartFeedback(basePos, true);
+                if (!cleanupIfFullyEmpty()) {
+                    syncToClient();
+                }
+                return InteractionResult.CONSUME;
+            }
+            case PULL_STAKE -> {
+                TentCorner corner = TentCorner.values()[step.targetIndex()];
+                if (step.consumesHammerDurability() && stack.getItem() instanceof CampingHammerItem) {
+                    damageHammer(stack, player, hand);
+                }
+                int idx = corner.getIndex();
+                this.stakes[idx] = StakeStage.MARKER;
+                this.stakeHits[idx] = 0;
+                this.stakeTargets[idx] = 0;
+                this.stage = ReverseDisassemblyRules.resolveStageForSnapshot(buildReverseSnapshot(false));
+
+                BlockPos cornerPos = TentGeometry.getCornerPos(this.worldPosition, this.facing, this.tentType, corner);
+                boolean hasRemainingStakes = countPlacedStakes() > 0;
+                if (hasRemainingStakes) {
+                    try {
+                        this.isDisassembling = true;
+                        setStakeStageInternal(corner, StakeStage.MARKER);
+                    } finally {
+                        this.isDisassembling = false;
+                    }
+                }
+
+                giveOrDropItem(player, new ItemStack(ModItems.TENT_STAKE.get(), 1));
+                playPullPartFeedback(cornerPos, false);
+                if (!cleanupIfFullyEmpty()) {
+                    if (!hasRemainingStakes) {
+                        try {
+                            this.isDisassembling = true;
+                            setStakeStageInternal(corner, StakeStage.MARKER);
+                        } finally {
+                            this.isDisassembling = false;
+                        }
+                    }
+                    syncToClient();
+                }
+                return InteractionResult.CONSUME;
+            }
+            case BLOCKED -> {
+                notifyReverseBlocked(player, snapshot, step.blockReason());
+                return InteractionResult.CONSUME;
+            }
+        }
+        return InteractionResult.PASS;
+    }
+
+    private ReverseDisassemblyRules.TentSnapshot buildReverseSnapshot(boolean hasLantern) {
+        int tightCornersMask = 0;
+        int physicalStakesMask = 0;
+        int hammeredStakesMask = 0;
+        for (TentCorner corner : TentCorner.values()) {
+            int bit = 1 << corner.getIndex();
+            StakeStage s = this.stakes[corner.getIndex()];
+            if (s == StakeStage.TARP_TIGHT) {
+                tightCornersMask |= bit;
+            }
+            if (s.hasPhysicalStake()) {
+                physicalStakesMask |= bit;
+            }
+            if (s.isHammeredOrBeyond()) {
+                hammeredStakesMask |= bit;
+            }
+        }
+
+        int physicalPolesMask = 0;
+        int hammeredPolesMask = 0;
+        for (TentPoleEnd end : TentPoleEnd.values()) {
+            int bit = 1 << end.getIndex();
+            PoleStage p = this.poles[end.getIndex()];
+            if (p.hasPhysicalPole()) {
+                physicalPolesMask |= bit;
+            }
+            if (p == PoleStage.HAMMERED) {
+                hammeredPolesMask |= bit;
+            }
+        }
+
+        return new ReverseDisassemblyRules.TentSnapshot(
+                this.groundsheet.isInstalled(),
+                hasLantern,
+                this.hasTarp,
+                tightCornersMask,
+                this.ropesMask,
+                physicalPolesMask,
+                hammeredPolesMask,
+                physicalStakesMask,
+                hammeredStakesMask
+        );
+    }
+
+    @Nullable
+    private BlockPos findHangingRidgeLanternPos() {
+        if (this.level == null) {
+            return null;
+        }
+        for (int dz = 0; dz <= 3; dz++) {
+            BlockPos belowRidge = TentGeometry.toWorldPos(this.worldPosition, this.facing, new Vec3i(0, 1, dz));
+            BlockState state = this.level.getBlockState(belowRidge);
+            if (state.getBlock() instanceof LanternBlock
+                    && state.hasProperty(LanternBlock.HANGING)
+                    && state.getValue(LanternBlock.HANGING)) {
+                return belowRidge;
+            }
+        }
+        return null;
+    }
+
+    private void removeOwnedCanvasBlocksSafely() {
+        if (this.level == null) {
+            return;
+        }
+        try {
+            this.isDisassembling = true;
+            for (TentCanvasPart part : TentCanvasPart.values()) {
+                BlockPos pos = TentGeometry.getCanvasPos(this.worldPosition, this.facing, this.tentType, part);
+                BlockState state = this.level.getBlockState(pos);
+                if (state.getBlock() instanceof TentCanvasBlock partBlock
+                        && partBlock.resolveCorePos(pos, state).equals(this.worldPosition)) {
+                    this.level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+        } finally {
+            this.isDisassembling = false;
+        }
+    }
+
+    private boolean cleanupIfFullyEmpty() {
+        if (this.level == null) {
+            return false;
+        }
+        if (countPlacedStakes() == 0
+                && countPlacedPoles() == 0
+                && (this.ropesMask & 0xFF) == 0
+                && !this.hasTarp
+                && !this.groundsheet.isInstalled()) {
+            this.isDisassembling = true;
+            RopeSessionManager.clearSessionsForTent(this.level, this.worldPosition);
+            this.activeRopeAnchors.clear();
+            removeAllTentBlocks();
+            return true;
+        }
+        return false;
+    }
+
+    private void giveOrDropItem(Player player, ItemStack item) {
+        if (item.isEmpty() || player.getAbilities().instabuild) {
+            return;
+        }
+        ItemStack copy = item.copy();
+        if (!player.getInventory().add(copy) && !copy.isEmpty()) {
+            player.drop(copy, false);
+        }
+    }
+
+    private void playPullPartFeedback(BlockPos pos, boolean heavyPole) {
+        if (this.level == null) {
+            return;
+        }
+        this.level.playSound(null, pos, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 0.85F, heavyPole ? 0.82F : 1.0F);
+        BlockState ground = this.level.getBlockState(pos.below());
+        if (ground.isAir()) {
+            ground = Blocks.DIRT.defaultBlockState();
+        }
+        if (this.level instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(
+                    new BlockParticleOption(ParticleTypes.BLOCK, ground),
+                    pos.getX() + 0.5,
+                    pos.getY() + 0.16,
+                    pos.getZ() + 0.5,
+                    heavyPole ? 10 : 7,
+                    0.16,
+                    0.12,
+                    0.16,
+                    0.06
+            );
+            spawnWoodParticles(pos, 4);
+        }
+    }
+
+    private void notifyReverseBlocked(
+            Player player,
+            ReverseDisassemblyRules.TentSnapshot snapshot,
+            ReverseDisassemblyRules.BlockReason reason
+    ) {
+        if (this.level != null) {
+            this.level.playSound(null, player.blockPosition(), SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.45F, 0.7F);
+        }
+        Component message = switch (reason) {
+            case UNTENSION_CORNERS_FIRST -> Component.translatable(
+                    "message.pitchatent.reverse_untension_corners",
+                    snapshot.countTightCorners()
+            );
+            case UNTIE_ROPES_FIRST -> Component.translatable(
+                    "message.pitchatent.reverse_untie_ropes",
+                    snapshot.countRopes()
+            );
+            case REMOVE_POLES_FIRST -> Component.translatable(
+                    "message.pitchatent.reverse_remove_poles",
+                    snapshot.countPhysicalPoles()
+            );
+            case NO_PHYSICAL_PART, NONE -> Component.translatable("message.pitchatent.reverse_click_placed_part");
+        };
+        player.displayClientMessage(message, true);
     }
 
     /**
