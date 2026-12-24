@@ -2,6 +2,7 @@ package com.pitchatent;
 
 import com.mojang.logging.LogUtils;
 import com.pitchatent.advancement.TentActionTrigger;
+import com.pitchatent.compat.ThermalCompat;
 import com.pitchatent.item.CanvasTarpItem;
 import com.pitchatent.registry.ModBlockEntities;
 import com.pitchatent.registry.ModBlocks;
@@ -44,6 +45,8 @@ public class PitchATentMod {
         modEventBus.addListener(this::commonSetup);
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, Config.SPEC);
+
+        ThermalCompat.init();
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

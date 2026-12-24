@@ -66,6 +66,12 @@ repositories {
     maven fg.forgeMaven
     maven fg.minecraftLibsMaven
     mavenCentral()
+    maven {
+        url = 'https://cursemaven.com'
+        content {
+            includeGroup 'curse.maven'
+        }
+    }
     // Needed for JEI
     // maven { url = 'https://maven.blamejared.com/' }
 }
@@ -73,6 +79,8 @@ repositories {
 dependencies {
     // Minecraft/Forge itself
     implementation minecraft.dependency("net.minecraftforge:forge:$minecraft_version-$forge_version")
+    // Soft-dependency (compileOnly): Cold Sweat 2.4.5 for Forge 1.20.1
+    compileOnly renamer.dependency('curse.maven:cold-sweat-506194:9391559')
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // A 3rd party mod, which needs to be deobfuscated from SRG names to the mappings we're using
