@@ -191,19 +191,46 @@ public final class TentThermalService {
 
         boolean hasWarmLantern = false;
         boolean hasSoulLantern = false;
+
+        // 1. Hanging lanterns along the ridge (local (0, 1, 0..3))
         for (int dz = 0; dz <= 3; dz++) {
             BlockPos belowRidge = TentGeometry.toWorldPos(corePos, facing, new Vec3i(0, 1, dz));
             if (!level.isLoaded(belowRidge)) {
                 continue;
             }
             BlockState state = level.getBlockState(belowRidge);
-            if (state.getBlock() instanceof LanternBlock
-                    && state.hasProperty(LanternBlock.HANGING)
-                    && state.getValue(LanternBlock.HANGING)) {
+            if (isLantern(state, true)) {
                 if (state.is(Blocks.SOUL_LANTERN)) {
                     hasSoulLantern = true;
                 } else {
                     hasWarmLantern = true;
+                }
+                if (hasWarmLantern && hasSoulLantern) {
+                    break;
+                }
+            }
+        }
+
+        // 2. Floor-standing lanterns inside the interior footprint (local (-1..1, 0, 1..2))
+        if (!(hasWarmLantern && hasSoulLantern)) {
+            floorScan:
+            for (int dz = 1; dz <= 2; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    BlockPos floorPos = TentGeometry.toWorldPos(corePos, facing, new Vec3i(dx, 0, dz));
+                    if (!level.isLoaded(floorPos)) {
+                        continue;
+                    }
+                    BlockState state = level.getBlockState(floorPos);
+                    if (isLantern(state, false)) {
+                        if (state.is(Blocks.SOUL_LANTERN)) {
+                            hasSoulLantern = true;
+                        } else {
+                            hasWarmLantern = true;
+                        }
+                        if (hasWarmLantern && hasSoulLantern) {
+                            break floorScan;
+                        }
+                    }
                 }
             }
         }
@@ -302,6 +329,13 @@ public final class TentThermalService {
                 soulCampfireProximity
         );
         return TentThermalRules.evaluate(input, config);
+    }
+
+    private static boolean isLantern(BlockState state, boolean hanging) {
+        if (!(state.getBlock() instanceof LanternBlock) || !state.hasProperty(LanternBlock.HANGING)) {
+            return false;
+        }
+        return state.getValue(LanternBlock.HANGING) == hanging;
     }
 
     private static boolean isLitCampfire(BlockState state) {
