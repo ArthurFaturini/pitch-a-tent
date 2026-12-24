@@ -4,6 +4,20 @@ All notable changes to **Pitch A Tent** (Minecraft Forge 1.20.1) are documented 
 
 ---
 
+## [1.3.0] — 2026-12-24
+
+### Added
+- **Tent Thermal Microclimate Core (`[thermal]` config):** Added an on-demand, zero-tick-overhead thermal microclimate engine (`TentThermalRules`, `TentThermalProfile`, `TentThermalService`) that evaluates complete tent interiors from door states (`OPEN` / `PARTIAL` / `CLOSED`), installed Groundsheet, hanging ridge or floor-standing `Lantern` / `Soul Lantern`, and nearby lit `Campfire` / `Soul Campfire` (gated by door openness). Configurable via synced `pitchatent-server.toml` (`[thermal]`: `enabled`, `campfireSearchRadius`, `thermalIntensityScale`).
+- **Cold Sweat Soft-Dependency Integration (`cold_sweat`):** Added classloading-isolated `ColdSweatCompat`, `TentTempModifier` (10-tick refresh), and pure-Java `ColdSweatThermalMapper` translating tent cold insulation, desert shade/ventilation, and active lantern/campfire deltas into Cold Sweat's MC temperature scale.
+- **Tough As Nails Soft-Dependency Integration (`toughasnails`):** Added classloading-isolated `TanCompat` (registered via `FMLCommonSetupEvent#enqueueWork` with 10-tick per-player throttle cache and logout/shutdown cleanup) and pure-Java `TanThermalMapper` calibrated for TAN's discrete 5-level scale (`ICY`..`HOT`) without double-counting TAN's native campfire/lantern proximity modifier.
+- **Legendary Survival Overhaul Soft-Dependency Integration (`legendarysurvivaloverhaul`):** Added classloading-isolated `LsoCompat` with a two-pass design — `TentLsoActiveModifier` (`ModifierBase`) for active lantern/campfire heating/cooling and `TentLsoModifier` (`DynamicModifierBase`) for passive shelter attenuation toward `NORMAL (20.0)` — plus positional `ThermometerItem` support and pure-Java `LsoThermalMapper`.
+- **Automated Test Suite:** Added JUnit 5 test suites covering `TentThermalRules`, `ColdSweatThermalMapper`, `TanThermalMapper`, and `LsoThermalMapper` (56 tests total).
+
+### Changed
+- **Zero Hard Dependencies:** All three thermal mod integrations are `compileOnly` soft dependencies guarded by `ModList.get().isLoaded(...)` with zero runtime overhead or classloading when absent.
+
+---
+
 ## [1.2.0] — 2026-12-23
 
 ### Added
