@@ -3,6 +3,7 @@ package com.pitchatent;
 import com.pitchatent.item.HammerTier;
 import com.pitchatent.tent.HammeringRules;
 import com.pitchatent.tent.ReverseDisassemblyRules;
+import com.pitchatent.thermal.TentThermalRules;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -69,6 +70,10 @@ public class Config {
     private static final ForgeConfigSpec.BooleanValue REQUIRE_HAMMER_TO_DISASSEMBLE;
     private static final ForgeConfigSpec.EnumValue<ReverseDisassemblyRules.DisassemblyMode> DISASSEMBLY_MODE;
     private static final ForgeConfigSpec.DoubleValue MAX_ROPE_STRETCH_DISTANCE;
+
+    private static final ForgeConfigSpec.BooleanValue THERMAL_ENABLED;
+    private static final ForgeConfigSpec.IntValue THERMAL_CAMPFIRE_SEARCH_RADIUS;
+    private static final ForgeConfigSpec.DoubleValue THERMAL_INTENSITY_SCALE;
 
     static {
         BUILDER.push("hammers");
@@ -159,6 +164,37 @@ public class Config {
                         HammeringRules.MAX_ROPE_STRETCH_DISTANCE
                 );
         BUILDER.pop();
+
+        BUILDER.push("thermal");
+        THERMAL_ENABLED = BUILDER
+                .comment(
+                        "Enables Pitch A Tent's thermal microclimate engine for supported temperature mods.",
+                        "Has zero gameplay effect and zero tick cost when no supported thermal mod is loaded."
+                )
+                .define("enabled", TentThermalRules.DEFAULT_ENABLED);
+        THERMAL_CAMPFIRE_SEARCH_RADIUS = BUILDER
+                .comment(
+                        "Horizontal search radius in blocks measured outward from a complete tent's perimeter for lit Campfires and Soul Campfires (vertical scan is bounded to dy in [-2, +3]).",
+                        "Only affects the interior when at least one tent door is OPEN or PARTIAL."
+                )
+                .defineInRange(
+                        "campfireSearchRadius",
+                        TentThermalRules.DEFAULT_CAMPFIRE_SEARCH_RADIUS,
+                        TentThermalRules.MIN_CAMPFIRE_SEARCH_RADIUS,
+                        TentThermalRules.MAX_CAMPFIRE_SEARCH_RADIUS
+                );
+        THERMAL_INTENSITY_SCALE = BUILDER
+                .comment(
+                        "Global intensity multiplier for tent thermal insulation, shade relief, lantern, and campfire effects.",
+                        "Set to 0.0 to neutralize thermal effects."
+                )
+                .defineInRange(
+                        "thermalIntensityScale",
+                        TentThermalRules.DEFAULT_INTENSITY_SCALE,
+                        TentThermalRules.MIN_INTENSITY_SCALE,
+                        TentThermalRules.MAX_INTENSITY_SCALE
+                );
+        BUILDER.pop();
     }
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
@@ -178,6 +214,10 @@ public class Config {
     public static boolean requireHammerToDisassemble = true;
     public static ReverseDisassemblyRules.DisassemblyMode disassemblyMode = ReverseDisassemblyRules.DisassemblyMode.INSTANT;
     public static double maxRopeStretchDistance = HammeringRules.DEFAULT_ROPE_STRETCH_DISTANCE;
+
+    public static boolean thermalEnabled = TentThermalRules.DEFAULT_ENABLED;
+    public static int thermalCampfireSearchRadius = TentThermalRules.DEFAULT_CAMPFIRE_SEARCH_RADIUS;
+    public static double thermalIntensityScale = TentThermalRules.DEFAULT_INTENSITY_SCALE;
 
     private static int woodHammerDurability = HammerTier.WOOD.getDefaultDurability();
     private static int stoneHammerDurability = HammerTier.STONE.getDefaultDurability();
@@ -239,6 +279,10 @@ public class Config {
         requireHammerToDisassemble = REQUIRE_HAMMER_TO_DISASSEMBLE.get();
         disassemblyMode = DISASSEMBLY_MODE.get();
         maxRopeStretchDistance = HammeringRules.clampRopeStretchDistance(MAX_ROPE_STRETCH_DISTANCE.get());
+
+        thermalEnabled = THERMAL_ENABLED.get();
+        thermalCampfireSearchRadius = TentThermalRules.clampCampfireSearchRadius(THERMAL_CAMPFIRE_SEARCH_RADIUS.get());
+        thermalIntensityScale = TentThermalRules.clampIntensityScale(THERMAL_INTENSITY_SCALE.get());
     }
 
     private static void resetDefaults() {
@@ -269,6 +313,10 @@ public class Config {
         requireHammerToDisassemble = true;
         disassemblyMode = ReverseDisassemblyRules.DisassemblyMode.INSTANT;
         maxRopeStretchDistance = HammeringRules.DEFAULT_ROPE_STRETCH_DISTANCE;
+
+        thermalEnabled = TentThermalRules.DEFAULT_ENABLED;
+        thermalCampfireSearchRadius = TentThermalRules.DEFAULT_CAMPFIRE_SEARCH_RADIUS;
+        thermalIntensityScale = TentThermalRules.DEFAULT_INTENSITY_SCALE;
     }
 
     @SubscribeEvent

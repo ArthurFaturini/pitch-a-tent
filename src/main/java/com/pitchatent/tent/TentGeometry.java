@@ -47,6 +47,21 @@ public final class TentGeometry {
         return new BlockPos(cx, cy, cz);
     }
 
+    /**
+     * Converts a continuous world position into tent-local coordinates relative to the core block's
+     * XZ center and Y base (where local +X is {@code facing.getClockWise()} and local +Z is {@code facing}).
+     */
+    public static Vec3 toLocalCoords(BlockPos corePos, Direction facing, Vec3 worldPos) {
+        Direction forward = sanitizeFacing(facing);
+        Direction right = forward.getClockWise();
+        double dx = worldPos.x - (corePos.getX() + 0.5D);
+        double dy = worldPos.y - corePos.getY();
+        double dz = worldPos.z - (corePos.getZ() + 0.5D);
+        double localX = dx * right.getStepX() + dz * right.getStepZ();
+        double localZ = dx * forward.getStepX() + dz * forward.getStepZ();
+        return new Vec3(localX, dy, localZ);
+    }
+
     public static BlockPos getCornerPos(BlockPos corePos, Direction facing, TentType type, TentCorner corner) {
         return toWorldPos(corePos, facing, type.getCornerOffset(corner));
     }
