@@ -81,6 +81,13 @@ dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:$minecraft_version-$forge_version")
     // Soft-dependency (compileOnly): Cold Sweat 2.4.5 for Forge 1.20.1
     compileOnly renamer.dependency('curse.maven:cold-sweat-506194:9391559')
+    // Soft-dependency (compileOnly): Tough As Nails 9.2.0.171 for Forge 1.20.1
+    // accessTransformers = false avoids a ForgeGradle renamer bug on TAN's `DamageSources *()` AT wildcard
+    compileOnly renamer.dependency('curse.maven:tough-as-nails-246391:5815863') {
+        accessTransformers = false
+    }
+    // Soft-dependency (compileOnly): Legendary Survival Overhaul 2.4.7 for Forge 1.20.1
+    compileOnly renamer.dependency('curse.maven:legendary-survival-overhaul-840254:8591693')
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // A 3rd party mod, which needs to be deobfuscated from SRG names to the mappings we're using

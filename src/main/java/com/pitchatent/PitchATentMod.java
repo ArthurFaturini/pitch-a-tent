@@ -46,7 +46,7 @@ public class PitchATentMod {
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, Config.SPEC);
 
-        ThermalCompat.init();
+        ThermalCompat.init(modEventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
