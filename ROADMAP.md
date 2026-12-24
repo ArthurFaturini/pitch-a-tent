@@ -22,13 +22,13 @@ A Vanilla+ camping mod for **Minecraft Forge 1.20.1** focused on tactile, step-b
 - **Expanded Server Configs:** Server-synced configuration exposing progressive hammering hit ranges (soft/hard/default ground), hammer durability consumption toggle, hammer-required disassembly toggle, and max rope stretch distance.
 - **Configurable Disassembly Mode:** `INSTANT` (quick `Shift + Right-Click` with hammer, default) vs. `REVERSE` (step-by-step teardown in physical order — groundsheet, hanging ridge lantern, 4 corner tensions, canvas tarp, 5 ropes, 2 poles, and 4 stakes — with selective durability on hammered parts and resumable partial disassembly).
 
+### v1.3.0 — Thermal & Survival Mod Compatibility
+- **Thermal Microclimate Engine (`[thermal]` config):** Pure on-demand shelter calculation factoring door states (`OPEN` / `PARTIAL` / `CLOSED`), installed Groundsheet, hanging ridge or floor-standing `Lantern` / `Soul Lantern`, and nearby lit `Campfire` / `Soul Campfire` with synced server config (`enabled`, `campfireSearchRadius`, `thermalIntensityScale`).
+- **Soft-Dependency Integrations:** Classloading-isolated, zero-hard-dependency adapters for **Cold Sweat**, **Tough As Nails**, and **Legendary Survival Overhaul** (including LSO `ThermometerItem` support) backed by pure-Java JUnit 5 mapper test suites.
+
 ---
 
 ## Planned Versions
-
-### v1.3 — Thermal & Survival Mod Compatibility
-- Soft-dependency integrations for **Cold Sweat**, **Tough As Nails**, and **Legendary Survival Overhaul** (zero hard dependencies).
-- Dynamic interior warmth and insulation calculated from door states (`OPEN` / `PARTIAL` / `CLOSED`), installed Groundsheet, hanging ridge lantern, and nearby campfires.
 
 ### v2.0 — New Tent Models
 - **Compact Tent (`3×2`):** Lightweight, fast-assembly shelter for emergency overnight stops.

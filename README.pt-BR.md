@@ -31,6 +31,7 @@ Um **mod Vanilla+ de acampamento tátil** para Minecraft Forge 1.20.1 focado na 
 - **Portas Interativas na Frente e Atrás:** Clique com o botão direito na entrada frontal ou traseira de forma independente para alternar `ABERTA` → `MEIO-ABERTA` → `FECHADA` (com colisão dinâmica bloqueando jogadores e mobs quando fechada).
 - **Colisão Calibrada e Desmontagem Configurável:** Agache (`Shift`) para entrar suavemente sem a câmera atravessar o teto. Use `Shift + Botão Direito` em qualquer parte da barraca com qualquer **Martelo de Acampamento** (ou mão vazia, se configurado) para desmontar instantaneamente (`INSTANT`) ou passo a passo na ordem inversa (`REVERSE`), recuperando cada estaca, mastro, corda exata, lona tingida, lona de piso e lanterna.
 - **Compatibilidade com Cordas de Mods:** Aceita automaticamente `#forge:ropes` (*Supplementaries*, *Farmer's Delight*, etc.), com fallback configurável para `minecraft:string` do jogo base.
+- **Microclima Térmico e Compatibilidade com Mods de Sobrevivência (Opcional):** Motor térmico interno sem nenhuma dependência obrigatória para **Cold Sweat**, **Tough As Nails** e **Legendary Survival Overhaul** — fechar as portas + instalar a Lona de Piso isola contra o frio extremo, abrir as portas ventila e dá sombra no deserto, e lanternas (penduradas ou no piso) além de fogueiras próximas (com portas abertas/meio-abertas) aquecem ou resfriam o interior.
 
 ---
 
@@ -57,14 +58,15 @@ Um **mod Vanilla+ de acampamento tátil** para Minecraft Forge 1.20.1 focado na 
 
 - **Minecraft / Forge:** `1.20.1` com Forge `[47,)` (compatível com toda a família Forge 47.x, tanto em Singleplayer quanto em Servidor Dedicado).
 - **Descoberta de Receitas:** Suporte completo ao **Livro de Receitas** vanilla (com advancements de desbloqueio) e ao **JEI** para todos os itens e as 16 variantes coloridas de lona.
-- **Mods de Corda e Config do Servidor:** Compatibilidade nativa via `#forge:ropes` além da config sincronizada `pitchatent-server.toml` (`stringFallbackMode`, `[hammers]`, `[hammering]`, `[tent]` incluindo `disassemblyMode` e `requireHammerToDisassemble`, e `[ropes]` `maxRopeStretchDistance`).
+- **Mods de Corda e Config do Servidor:** Compatibilidade nativa via `#forge:ropes` além da config sincronizada `pitchatent-server.toml` (`stringFallbackMode`, `[hammers]`, `[hammering]`, `[tent]` incluindo `disassemblyMode` e `requireHammerToDisassemble`, `[ropes]` `maxRopeStretchDistance` e `[thermal]` `enabled` / `campfireSearchRadius` / `thermalIntensityScale`).
+- **Mods Térmicos de Sobrevivência (100% Opcionais):** Integrações soft-dependency para **Cold Sweat**, **Tough As Nails** e **Legendary Survival Overhaul** com custo zero no jogo base.
 - **Embeddium + Oculus (Shaders):** Totalmente compatível. Como a lona A-Frame contínua é renderizada via `BlockEntityRenderer`, ative **Block Entity Shadows** nas configurações do seu shaderpack caso queira que a barraca projete sombras em tempo real.
 
 ---
 
 ## Links do Projeto
 
-- [Roadmap](ROADMAP.md) — Marcos concluídos e versões planejadas (`v1.3` a `v3.0`).
-- [Changelog](CHANGELOG.md) — Notas de lançamento da `v1.2.0`, `v1.1.0` e `v1.0.0`.
+- [Roadmap](ROADMAP.md) — Marcos concluídos e versões planejadas (`v2.0` a `v3.0`).
+- [Changelog](CHANGELOG.md) — Notas de lançamento da `v1.3.0`, `v1.2.0`, `v1.1.0` e `v1.0.0`.
 - [Como Contribuir](CONTRIBUTING.md) — Ambiente de desenvolvimento, padrão de branches e guia de PRs.
 - [Licença](LICENSE.txt) — Distribuído sob a **Licença MIT**.
