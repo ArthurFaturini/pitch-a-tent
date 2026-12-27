@@ -55,12 +55,18 @@ class ManualAndFirstJoinTest {
         JsonObject enUs = loadLang(EN_US);
         JsonObject ptBr = loadLang(PT_BR);
 
-        assertEquals(9, ManualPages.PAGES.size(), "Expected 9 manual pages");
+        assertEquals(10, ManualPages.PAGES.size(), "Expected 10 manual pages");
 
-        // Core item, tooltip, indicator, and advancement translation keys
+        // Core item, tooltip, indicator, UI, and advancement translation keys
         List<String> requiredKeys = List.of(
                 "item.pitchatent.camping_manual",
                 "tooltip.pitchatent.camping_manual",
+                "item.pitchatent.sleeping_bag",
+                "item.pitchatent.insulated_sleeping_bag",
+                "tooltip.pitchatent.sleeping_bag",
+                "tooltip.pitchatent.insulated_sleeping_bag",
+                "gui.pitchatent.rest.get_up",
+                "gui.pitchatent.rest.sleep_until_dawn",
                 "manual.pitchatent.page_indicator",
                 "advancement.pitchatent.root.title",
                 "advancement.pitchatent.root.description",
@@ -75,7 +81,13 @@ class ManualAndFirstJoinTest {
                 "advancement.pitchatent.true_colors.title",
                 "advancement.pitchatent.true_colors.description",
                 "advancement.pitchatent.diamond_hammer.title",
-                "advancement.pitchatent.diamond_hammer.description"
+                "advancement.pitchatent.diamond_hammer.description",
+                "advancement.pitchatent.roll_out_camp.title",
+                "advancement.pitchatent.roll_out_camp.description",
+                "advancement.pitchatent.cozy_rest.title",
+                "advancement.pitchatent.cozy_rest.description",
+                "advancement.pitchatent.insulated_comfort.title",
+                "advancement.pitchatent.insulated_comfort.description"
         );
         for (String key : requiredKeys) {
             assertNonBlankKey(enUs, key, "en_us");
