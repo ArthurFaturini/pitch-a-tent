@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "pitchatent:sleeping_bag",
+  "pattern": [
+    " S ",
+    "WWW",
+    " S "
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:magenta_wool"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "item": "pitchatent:sleeping_bag",
+    "count": 1,
+    "nbt": "{TarpColor:\"magenta\"}"
+  }
+}

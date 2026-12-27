@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "pitchatent:item/sleeping_bag_base",
+    "layer1": "pitchatent:item/sleeping_bag_overlay"
+  }
+}

@@ -3,7 +3,7 @@ package com.pitchatent.guide;
 import java.util.List;
 
 /**
- * Pure metadata definition of the 9 standalone Camping Manual pages.
+ * Pure metadata definition of the 10 standalone Camping Manual pages.
  * Keeps translation keys and item icon IDs decoupled from client GUI classes so
  * layout/localization constraints can be verified by headless JUnit 5 tests.
  */
@@ -70,6 +70,12 @@ public final class ManualPages {
                     "manual.pitchatent.page.groundsheet.title",
                     "manual.pitchatent.page.groundsheet.body",
                     List.of("pitchatent:groundsheet", "minecraft:chest", "minecraft:cauldron")
+            ),
+            new PageSpec(
+                    "sleeping_bags",
+                    "manual.pitchatent.page.sleeping_bags.title",
+                    "manual.pitchatent.page.sleeping_bags.body",
+                    List.of("pitchatent:sleeping_bag", "pitchatent:insulated_sleeping_bag", "minecraft:feather")
             ),
             new PageSpec(
                     "disassembly",

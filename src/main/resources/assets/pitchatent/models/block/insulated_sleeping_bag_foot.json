@@ -1,0 +1,52 @@
+{
+  "textures": {
+    "fabric": "pitchatent:block/sleeping_bag_insulated_fabric",
+    "details": "pitchatent:block/sleeping_bag_details",
+    "particle": "pitchatent:block/sleeping_bag_insulated_fabric"
+  },
+  "elements": [
+    {
+      "name": "thermal_pad_foot_base",
+      "from": [0.5, 0.0, 0.0],
+      "to": [15.5, 1.25, 15.5],
+      "faces": {
+        "south": { "uv": [0.5, 14.5, 15.5, 16], "texture": "#details" },
+        "east":  { "uv": [0, 14.5, 15.5, 16], "texture": "#details" },
+        "west":  { "uv": [0, 14.5, 15.5, 16], "texture": "#details" }
+      }
+    },
+    {
+      "name": "quilted_foot_body",
+      "from": [0.5, 1.25, 0.0],
+      "to": [15.5, 3.25, 15.5],
+      "faces": {
+        "south": { "uv": [0.5, 12.5, 15.5, 14.5], "texture": "#fabric", "tintindex": 0 },
+        "east":  { "uv": [0, 12.5, 15.5, 14.5], "texture": "#fabric", "tintindex": 0 },
+        "west":  { "uv": [0, 12.5, 15.5, 14.5], "texture": "#fabric", "tintindex": 0 },
+        "up":    { "uv": [0.5, 0, 15.5, 15.5], "texture": "#fabric", "tintindex": 0 }
+      }
+    },
+    {
+      "name": "left_foot_bolster",
+      "from": [0.5, 3.25, 0.0],
+      "to": [2.25, 3.6, 15.5],
+      "faces": {
+        "south": { "uv": [0.5, 12, 2.25, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "east":  { "uv": [0, 12, 15.5, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "west":  { "uv": [0, 12, 15.5, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "up":    { "uv": [0.5, 0, 2.25, 15.5], "texture": "#fabric", "tintindex": 0 }
+      }
+    },
+    {
+      "name": "right_foot_bolster",
+      "from": [13.75, 3.25, 0.0],
+      "to": [15.5, 3.6, 15.5],
+      "faces": {
+        "south": { "uv": [13.75, 12, 15.5, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "east":  { "uv": [0, 12, 15.5, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "west":  { "uv": [0, 12, 15.5, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "up":    { "uv": [13.75, 0, 15.5, 15.5], "texture": "#fabric", "tintindex": 0 }
+      }
+    }
+  ]
+}

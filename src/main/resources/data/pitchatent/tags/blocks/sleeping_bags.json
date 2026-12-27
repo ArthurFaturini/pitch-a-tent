@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "pitchatent:sleeping_bag",
+    "pitchatent:insulated_sleeping_bag",
+    {
+      "id": "#comforts:sleeping_bags",
+      "required": false
+    },
+    {
+      "id": "#travelersbackpack:sleeping_bags",
+      "required": false
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 package com.pitchatent.thermal;
 
+import com.pitchatent.compat.coldsweat.ColdSweatThermalMapper;
+import com.pitchatent.compat.lso.LsoThermalMapper;
+import com.pitchatent.compat.tan.TanThermalMapper;
+import com.pitchatent.sleepingbag.SleepingBagRules;
 import com.pitchatent.tent.TentDoorState;
 import com.pitchatent.tent.TentGeometry;
 import com.pitchatent.tent.TentStage;
@@ -304,6 +308,94 @@ class TentThermalRulesTest {
         );
         assertEquals(1.0D, backDoorDist, EPS);
         assertTrue(TentThermalRules.computeCampfireProximity(backDoorDist, 1) > 0.0D);
+    }
+
+    @Test
+    void sleepingBagThermalRulesDistinguishBasicInsulatedAndThirdPartySynergy() {
+        TentThermalRules.ThermalConfig cfg = TentThermalRules.ThermalConfig.DEFAULT;
+        TentThermalProfile closedTent = TentThermalRules.evaluate(
+                completeInput(TentDoorState.CLOSED, TentDoorState.CLOSED, true, false, false, 0.0D, 0.0D),
+                cfg
+        );
+
+        // Basic sleeping bag grants zero thermal bonus indoors or outdoors
+        TentThermalProfile basicIndoor = TentThermalRules.applySleepingBag(
+                closedTent,
+                TentThermalRules.SleepingBagThermalState.BASIC,
+                cfg,
+                SleepingBagRules.DEFAULT_INSULATED_COLD_BONUS,
+                SleepingBagRules.DEFAULT_THIRD_PARTY_TENT_SYNERGY
+        );
+        TentThermalProfile basicOutdoor = TentThermalRules.applySleepingBag(
+                TentThermalProfile.ZERO,
+                TentThermalRules.SleepingBagThermalState.BASIC,
+                cfg,
+                SleepingBagRules.DEFAULT_INSULATED_COLD_BONUS,
+                SleepingBagRules.DEFAULT_THIRD_PARTY_TENT_SYNERGY
+        );
+        assertEquals(closedTent.coldInsulation(), basicIndoor.coldInsulation(), EPS);
+        assertEquals(TentThermalProfile.ZERO, basicOutdoor);
+
+        // Insulated sleeping bag grants outdoor cold relief AND stronger bonus inside a complete tent
+        TentThermalProfile insulatedOutdoor = TentThermalRules.applySleepingBag(
+                TentThermalProfile.ZERO,
+                TentThermalRules.SleepingBagThermalState.INSULATED,
+                cfg,
+                SleepingBagRules.DEFAULT_INSULATED_COLD_BONUS,
+                SleepingBagRules.DEFAULT_THIRD_PARTY_TENT_SYNERGY
+        );
+        TentThermalProfile insulatedIndoor = TentThermalRules.applySleepingBag(
+                closedTent,
+                TentThermalRules.SleepingBagThermalState.INSULATED,
+                cfg,
+                SleepingBagRules.DEFAULT_INSULATED_COLD_BONUS,
+                SleepingBagRules.DEFAULT_THIRD_PARTY_TENT_SYNERGY
+        );
+        assertTrue(insulatedOutdoor.active());
+        assertEquals(
+                SleepingBagRules.DEFAULT_INSULATED_COLD_BONUS * SleepingBagRules.OUTDOOR_INSULATED_COLD_RATIO,
+                insulatedOutdoor.coldInsulation(),
+                EPS
+        );
+        assertEquals(0.0D, insulatedOutdoor.heatRelief(), EPS);
+        assertEquals(
+                closedTent.coldInsulation() + SleepingBagRules.DEFAULT_INSULATED_COLD_BONUS,
+                insulatedIndoor.coldInsulation(),
+                EPS
+        );
+        assertTrue(insulatedIndoor.coldInsulation() > closedTent.coldInsulation());
+        assertTrue(insulatedIndoor.coldInsulation() - closedTent.coldInsulation() > insulatedOutdoor.coldInsulation());
+
+        // Third-party #pitchatent:sleeping_bags tag grants tent synergy ONLY inside a complete tent
+        TentThermalProfile thirdPartyOutdoor = TentThermalRules.applySleepingBag(
+                TentThermalProfile.ZERO,
+                TentThermalRules.SleepingBagThermalState.THIRD_PARTY_TAG,
+                cfg,
+                SleepingBagRules.DEFAULT_INSULATED_COLD_BONUS,
+                SleepingBagRules.DEFAULT_THIRD_PARTY_TENT_SYNERGY
+        );
+        TentThermalProfile thirdPartyIndoor = TentThermalRules.applySleepingBag(
+                closedTent,
+                TentThermalRules.SleepingBagThermalState.THIRD_PARTY_TAG,
+                cfg,
+                SleepingBagRules.DEFAULT_INSULATED_COLD_BONUS,
+                SleepingBagRules.DEFAULT_THIRD_PARTY_TENT_SYNERGY
+        );
+        assertEquals(TentThermalProfile.ZERO, thirdPartyOutdoor);
+        assertEquals(
+                closedTent.coldInsulation() + SleepingBagRules.DEFAULT_THIRD_PARTY_TENT_SYNERGY,
+                thirdPartyIndoor.coldInsulation(),
+                EPS
+        );
+
+        // Verify Cold Sweat, Tough As Nails, and Legendary Survival Overhaul mappers all respond to Insulated bag
+        assertTrue(ColdSweatThermalMapper.computeDelta(-0.4D, insulatedOutdoor) > 0.0D);
+        assertTrue(ColdSweatThermalMapper.computeDelta(-0.4D, insulatedIndoor)
+                > ColdSweatThermalMapper.computeDelta(-0.4D, closedTent));
+        assertEquals(TanThermalMapper.LEVEL_COLD, TanThermalMapper.applyOrdinal(TanThermalMapper.LEVEL_ICY, insulatedOutdoor));
+        assertTrue(LsoThermalMapper.computePassiveDelta(5.0F, insulatedOutdoor) > 0.0F);
+        assertTrue(LsoThermalMapper.computePassiveDelta(5.0F, insulatedIndoor)
+                > LsoThermalMapper.computePassiveDelta(5.0F, closedTent));
     }
 
     private static TentThermalRules.ThermalInput completeInput(

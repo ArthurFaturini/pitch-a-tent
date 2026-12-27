@@ -2,6 +2,7 @@ package com.pitchatent.recipe;
 
 import com.pitchatent.item.CanvasTarpItem;
 import com.pitchatent.item.GroundsheetItem;
+import com.pitchatent.item.SleepingBagItem;
 import com.pitchatent.registry.ModRecipeSerializers;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +24,9 @@ public class CanvasTarpDyeRecipe extends CustomRecipe {
     }
 
     private static boolean isDyeableFabric(ItemStack stack) {
-        return stack.getItem() instanceof CanvasTarpItem || stack.getItem() instanceof GroundsheetItem;
+        return stack.getItem() instanceof CanvasTarpItem
+                || stack.getItem() instanceof GroundsheetItem
+                || stack.getItem() instanceof SleepingBagItem;
     }
 
     @Override

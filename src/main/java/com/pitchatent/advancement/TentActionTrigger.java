@@ -24,7 +24,9 @@ public class TentActionTrigger extends SimpleCriterionTrigger<TentActionTrigger.
         LAY_GROUNDSHEET("lay_groundsheet"),
         HANG_LANTERN("hang_lantern"),
         USE_DYED_FABRIC("use_dyed_fabric"),
-        WASH_FABRIC("wash_fabric");
+        WASH_FABRIC("wash_fabric"),
+        UNROLL_SLEEPING_BAG("unroll_sleeping_bag"),
+        REST_IN_TENT("rest_in_tent");
 
         private final String serializedName;
 

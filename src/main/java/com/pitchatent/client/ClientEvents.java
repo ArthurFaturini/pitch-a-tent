@@ -2,6 +2,7 @@ package com.pitchatent.client;
 
 import com.pitchatent.PitchATentMod;
 import com.pitchatent.block.ITentPartBlock;
+import com.pitchatent.block.SleepingBagBlock;
 import com.pitchatent.item.CanvasTarpItem;
 import com.pitchatent.registry.ModBlockEntities;
 import com.pitchatent.registry.ModBlocks;
@@ -37,7 +38,9 @@ public final class ClientEvents {
                         ? CanvasTarpItem.getTintRgb(CanvasTarpItem.getColor(stack))
                         : 0xFFFFFF,
                 ModItems.CANVAS_TARP.get(),
-                ModItems.GROUNDSHEET.get()
+                ModItems.GROUNDSHEET.get(),
+                ModItems.SLEEPING_BAG.get(),
+                ModItems.INSULATED_SLEEPING_BAG.get()
         );
     }
 
@@ -73,6 +76,13 @@ public final class ClientEvents {
                 ModBlocks.TENT_STAKE.get(),
                 ModBlocks.TENT_POLE.get(),
                 ModBlocks.TENT_CORE.get()
+        );
+        event.register(
+                (state, level, pos, tintIndex) -> tintIndex == 0 && state.hasProperty(SleepingBagBlock.COLOR)
+                        ? CanvasTarpItem.getTintRgb(state.getValue(SleepingBagBlock.COLOR).toDyeColor())
+                        : 0xFFFFFF,
+                ModBlocks.SLEEPING_BAG.get(),
+                ModBlocks.INSULATED_SLEEPING_BAG.get()
         );
     }
 }

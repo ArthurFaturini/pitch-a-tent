@@ -1,0 +1,22 @@
+{
+  "type": "pitchatent:canvas_tarp_crafting",
+  "category": "misc",
+  "group": "pitchatent:sleeping_bag",
+  "pattern": [
+    " S ",
+    "WWW",
+    " S "
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "item": "pitchatent:sleeping_bag",
+    "count": 1
+  }
+}

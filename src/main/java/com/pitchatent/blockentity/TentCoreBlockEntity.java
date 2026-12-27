@@ -16,6 +16,7 @@ import com.pitchatent.registry.ModBlockEntities;
 import com.pitchatent.registry.ModBlocks;
 import com.pitchatent.registry.ModCriteriaTriggers;
 import com.pitchatent.registry.ModItems;
+import com.pitchatent.sleepingbag.RestingSessionManager;
 import com.pitchatent.tent.GroundsheetState;
 import com.pitchatent.tent.HammeringRules;
 import com.pitchatent.tent.PoleStage;
@@ -1346,6 +1347,7 @@ public class TentCoreBlockEntity extends BlockEntity {
                 setStakeStageInternal(corner, StakeStage.TARP_LOOSE);
                 this.stage = TentStage.TARP_TENSION;
                 if (wasComplete) {
+                    RestingSessionManager.onTentInvalidated(this.level, this.worldPosition);
                     placeOrUpdateAllCanvas(false);
                 }
                 BlockPos cornerPos = TentGeometry.getCornerPos(this.worldPosition, this.facing, this.tentType, corner);
@@ -1648,6 +1650,7 @@ public class TentCoreBlockEntity extends BlockEntity {
             return;
         }
         this.isDisassembling = true;
+        RestingSessionManager.onTentInvalidated(this.level, this.worldPosition);
         RopeSessionManager.clearSessionsForTent(this.level, this.worldPosition);
         this.activeRopeAnchors.clear();
 
@@ -1710,6 +1713,7 @@ public class TentCoreBlockEntity extends BlockEntity {
             return;
         }
         this.isDisassembling = true;
+        RestingSessionManager.onTentInvalidated(this.level, this.worldPosition);
         RopeSessionManager.clearSessionsForTent(this.level, this.worldPosition);
         this.activeRopeAnchors.clear();
 

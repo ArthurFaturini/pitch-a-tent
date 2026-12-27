@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.pitchatent.advancement.TentActionTrigger;
 import com.pitchatent.compat.ThermalCompat;
 import com.pitchatent.item.CanvasTarpItem;
+import com.pitchatent.network.ModNetwork;
 import com.pitchatent.registry.ModBlockEntities;
 import com.pitchatent.registry.ModBlocks;
 import com.pitchatent.registry.ModCreativeTabs;
@@ -52,6 +53,7 @@ public class PitchATentMod {
     private void commonSetup(final FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ModCriteriaTriggers.register();
+            ModNetwork.register();
             PitchATentMod.registerCauldronInteractions();
         });
     }
@@ -85,5 +87,7 @@ public class PitchATentMod {
         };
         CauldronInteraction.WATER.put(ModItems.CANVAS_TARP.get(), washFabric);
         CauldronInteraction.WATER.put(ModItems.GROUNDSHEET.get(), washFabric);
+        CauldronInteraction.WATER.put(ModItems.SLEEPING_BAG.get(), washFabric);
+        CauldronInteraction.WATER.put(ModItems.INSULATED_SLEEPING_BAG.get(), washFabric);
     }
 }

@@ -1,10 +1,12 @@
 package com.pitchatent.registry;
 
 import com.pitchatent.PitchATentMod;
+import com.pitchatent.block.SleepingBagBlock;
 import com.pitchatent.block.TentCanvasBlock;
 import com.pitchatent.block.TentCoreBlock;
 import com.pitchatent.block.TentPoleBlock;
 import com.pitchatent.block.TentStakeBlock;
+import com.pitchatent.sleepingbag.SleepingBagTier;
 import com.pitchatent.tent.TentType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -31,6 +33,12 @@ public final class ModBlocks {
     public static final RegistryObject<Block> TENT_CANVAS = BLOCKS.register("tent_canvas",
             () -> new TentCanvasBlock(TentType.EXPEDITION_A_FRAME, canvasProperties()));
 
+    public static final RegistryObject<SleepingBagBlock> SLEEPING_BAG = BLOCKS.register("sleeping_bag",
+            () -> new SleepingBagBlock(SleepingBagTier.BASIC, sleepingBagProperties()));
+
+    public static final RegistryObject<SleepingBagBlock> INSULATED_SLEEPING_BAG = BLOCKS.register("insulated_sleeping_bag",
+            () -> new SleepingBagBlock(SleepingBagTier.INSULATED, sleepingBagProperties()));
+
     private static BlockBehaviour.Properties structuralProperties() {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
@@ -49,6 +57,15 @@ public final class ModBlocks {
                 .noOcclusion()
                 .noLootTable()
                 .pushReaction(PushReaction.BLOCK);
+    }
+
+    private static BlockBehaviour.Properties sleepingBagProperties() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOL)
+                .strength(0.4F)
+                .sound(SoundType.WOOL)
+                .noOcclusion()
+                .pushReaction(PushReaction.DESTROY);
     }
 
     private ModBlocks() {

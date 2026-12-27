@@ -4,6 +4,19 @@ All notable changes to **Pitch A Tent** (Minecraft Forge 1.20.1) are documented 
 
 ---
 
+## [1.4.0] — 2026-12-27
+
+### Added
+- **Basic & Insulated Sleeping Bags (`pitchatent:sleeping_bag`, `pitchatent:insulated_sleeping_bag`):** Added two sleeping bag tiers in natural olive + all 16 Minecraft `DyeColor` variants, supporting direct wool-color crafting, dye recoloring, color-preserving feather + leather thermal upgrade crafting, water cauldron washing, Recipe Book unlock advancements, and JEI support.
+- **Tactile & Instant Placement Modes (`[sleeping_bags].placementMode`):** Defaults to `TACTILE` (place rolled `1×1`, Right-Click to unroll to `2×1`, `Shift + Right-Click` empty-handed to roll up then pick up) with an optional `INSTANT` mode for direct 1-click unrolled placement and pickup.
+- **In-Tent Rest Mode & Ambient Immersion:** Lying on a sleeping bag inside a complete tent enters a cozy rest state featuring contextual ambient thoughts (reacting to weather, time of day, doors, lanterns, campfires, groundsheet, and thermal state), a subtle heart-timer for gentle health regeneration (`restRegenerationEnabled`, `restRegenerationIntervalTicks`, `restRegenerationMinFoodLevel` — no potion icon spam), live chat/HUD access while resting, and a choice between **Sleep until dawn** (at night/storms) or **Stand up**.
+- **Temporary Respawn with Fallback (`[sleeping_bags].respawnMode`):** Defaults to `TEMPORARY_FALLBACK` — sets the sleeping bag as a temporary respawn point while placed and automatically restores the player's previous primary bed when the bag is rolled up, picked up, or broken (configurable to `NEVER_OVERRIDE`).
+- **Tent Wall Melee Protection (`TentProtectionRules`):** Complete tent sidewalls and closed doors now block external melee attacks across tent walls.
+- **Thermal Synergy & Third-Party Sleeping Bag Tag (`#pitchatent:sleeping_bags`):** Insulated Sleeping Bags provide cold-weather thermal insulation (full strength inside a complete tent, reduced outdoors) across **Cold Sweat**, **Tough As Nails**, and **Legendary Survival Overhaul**. Added the configurable `#pitchatent:sleeping_bags` block tag granting in-tent thermal synergy to sleeping bags from third-party mods such as *Comforts*.
+- **Guide, Advancements & Automated Tests:** Added 3 new camping advancements (`roll_out_camp`, `cozy_rest`, `insulated_comfort`), expanded the **Camping Manual**, and added JUnit 5 test suites covering sleeping bag rules, temporary respawn fallback, rest regeneration, tent wall melee protection, and sleeping bag thermal synergy.
+
+---
+
 ## [1.3.0] — 2026-12-24
 
 ### Added
