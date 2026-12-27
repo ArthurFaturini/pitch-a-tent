@@ -1,5 +1,6 @@
 package com.pitchatent.thermal;
 
+import com.pitchatent.sleepingbag.SleepingBagRules;
 import com.pitchatent.tent.TentDoorState;
 import com.pitchatent.tent.TentStage;
 
@@ -57,6 +58,13 @@ public final class TentThermalRules {
     public static final double PERIMETER_MAX_Z = 3.0D;
 
     private TentThermalRules() {
+    }
+
+    public enum SleepingBagThermalState {
+        NONE,
+        BASIC,
+        INSULATED,
+        THIRD_PARTY_TAG
     }
 
     public record ThermalConfig(
@@ -184,6 +192,88 @@ public final class TentThermalRules {
                 campfireIntake,
                 lanternDelta,
                 campfireDelta
+        );
+    }
+
+    /**
+     * Computes raw (pre-scale) cold-insulation bonus contributed by a sleeping bag.
+     * - Basic sleeping bags grant zero thermal bonus.
+     * - Insulated sleeping bags grant full bonus inside a complete tent and reduced bonus outdoors.
+     * - Third-party {@code #pitchatent:sleeping_bags} grant tent shelter synergy only inside a complete tent.
+     */
+    public static double computeSleepingBagColdBonus(
+            SleepingBagThermalState bagState,
+            boolean insideCompleteTent,
+            double insulatedColdBonus,
+            double thirdPartyTentSynergy
+    ) {
+        if (bagState == null || bagState == SleepingBagThermalState.NONE || bagState == SleepingBagThermalState.BASIC) {
+            return 0.0D;
+        }
+        if (bagState == SleepingBagThermalState.INSULATED) {
+            double clamped = SleepingBagRules.clampInsulatedColdBonus(insulatedColdBonus);
+            return insideCompleteTent ? clamped : clamped * SleepingBagRules.OUTDOOR_INSULATED_COLD_RATIO;
+        }
+        if (bagState == SleepingBagThermalState.THIRD_PARTY_TAG && insideCompleteTent) {
+            return SleepingBagRules.clampThirdPartyTentSynergy(thirdPartyTentSynergy);
+        }
+        return 0.0D;
+    }
+
+    /**
+     * Combines a base tent thermal profile (or {@link TentThermalProfile#ZERO} outdoors) with
+     * the player's active sleeping bag state (Rest Mode or vanilla sleep).
+     */
+    public static TentThermalProfile applySleepingBag(
+            TentThermalProfile baseProfile,
+            SleepingBagThermalState bagState,
+            ThermalConfig config,
+            double insulatedColdBonus,
+            double thirdPartyTentSynergy
+    ) {
+        if (config == null || !config.enabled()) {
+            return TentThermalProfile.ZERO;
+        }
+        double scale = clampIntensityScale(config.thermalIntensityScale());
+        if (scale <= 0.0D) {
+            return TentThermalProfile.ZERO;
+        }
+
+        boolean insideCompleteTent = baseProfile != null && baseProfile.active();
+        double extraCold = computeSleepingBagColdBonus(
+                bagState,
+                insideCompleteTent,
+                insulatedColdBonus,
+                thirdPartyTentSynergy
+        ) * scale;
+
+        if (extraCold <= 0.0D) {
+            return insideCompleteTent ? baseProfile : TentThermalProfile.ZERO;
+        }
+
+        if (insideCompleteTent) {
+            return new TentThermalProfile(
+                    true,
+                    baseProfile.coldInsulation() + extraCold,
+                    baseProfile.heatRelief(),
+                    baseProfile.heatRetention(),
+                    baseProfile.ventilation(),
+                    baseProfile.campfireIntake(),
+                    baseProfile.lanternDelta(),
+                    baseProfile.campfireDelta()
+            );
+        }
+
+        // Standalone outdoor Insulated Sleeping Bag: cold protection only (no shade/campfire/lantern deltas)
+        return new TentThermalProfile(
+                true,
+                extraCold,
+                0.0D,
+                0.0D,
+                1.0D,
+                0.0D,
+                0.0D,
+                0.0D
         );
     }
 

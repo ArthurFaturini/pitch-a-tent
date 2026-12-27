@@ -2,7 +2,10 @@ package com.pitchatent.thermal;
 
 import com.pitchatent.Config;
 import com.pitchatent.block.ITentPartBlock;
+import com.pitchatent.block.SleepingBagBlock;
 import com.pitchatent.blockentity.TentCoreBlockEntity;
+import com.pitchatent.registry.ModTags;
+import com.pitchatent.sleepingbag.RestingSessionManager;
 import com.pitchatent.tent.TentGeometry;
 import com.pitchatent.tent.TentStage;
 import net.minecraft.core.BlockPos;
@@ -17,6 +20,8 @@ import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Optional;
 
 /**
  * Lightweight, purely on-demand server-side thermal query service.
@@ -39,8 +44,9 @@ public final class TentThermalService {
     }
 
     /**
-     * Queries the thermal profile for a player if they are currently inside a COMPLETE tent.
-     * Returns {@link TentThermalProfile#ZERO} immediately when disabled or outside any complete tent.
+     * Queries the thermal profile for a player, combining complete tent shelter microclimate
+     * with any active sleeping bag state (Pitch A Tent Cozy Rest Mode, vanilla sleep on a
+     * Pitch A Tent sleeping bag, or vanilla sleep on a third-party {@code #pitchatent:sleeping_bags} block).
      */
     public static TentThermalProfile queryPlayerThermalProfile(@Nullable Player player) {
         if (player == null || !Config.thermalEnabled) {
@@ -50,11 +56,68 @@ public final class TentThermalService {
         if (level == null) {
             return TentThermalProfile.ZERO;
         }
+
+        TentThermalRules.ThermalConfig config = currentConfig();
+        RestingSessionManager.RestingSession restSession = RestingSessionManager.getSession(player);
+        TentThermalRules.SleepingBagThermalState bagState = resolvePlayerSleepingBagState(player, level, restSession);
+
         TentCoreBlockEntity core = findContainingCompleteTent(level, player);
-        if (core == null) {
-            return TentThermalProfile.ZERO;
+        if (core == null && restSession != null && level.dimension().equals(restSession.dimension())
+                && level.isLoaded(restSession.tentCorePos())
+                && level.getBlockEntity(restSession.tentCorePos()) instanceof TentCoreBlockEntity sessionCore
+                && sessionCore.getStage() == TentStage.COMPLETE) {
+            core = sessionCore;
         }
-        return queryTentThermalProfile(core);
+        if (core == null && player.isSleeping()) {
+            Optional<BlockPos> sleepingPos = player.getSleepingPos();
+            if (sleepingPos.isPresent()) {
+                core = findContainingCompleteTent(level, Vec3.atCenterOf(sleepingPos.get()));
+            }
+        }
+
+        TentThermalProfile baseProfile = core != null
+                ? queryTentThermalProfile(core, config)
+                : TentThermalProfile.ZERO;
+
+        return TentThermalRules.applySleepingBag(
+                baseProfile,
+                bagState,
+                config,
+                Config.insulatedSleepingBagColdBonus,
+                Config.thirdPartySleepingBagTentSynergy
+        );
+    }
+
+    private static TentThermalRules.SleepingBagThermalState resolvePlayerSleepingBagState(
+            Player player,
+            Level level,
+            @Nullable RestingSessionManager.RestingSession restSession
+    ) {
+        if (restSession != null && level.dimension().equals(restSession.dimension())) {
+            return restSession.tier().isInsulated()
+                    ? TentThermalRules.SleepingBagThermalState.INSULATED
+                    : TentThermalRules.SleepingBagThermalState.BASIC;
+        }
+
+        if (player.isSleeping()) {
+            Optional<BlockPos> sleepingPosOpt = player.getSleepingPos();
+            if (sleepingPosOpt.isPresent()) {
+                BlockPos sleepingPos = sleepingPosOpt.get();
+                if (level.isLoaded(sleepingPos)) {
+                    BlockState bedState = level.getBlockState(sleepingPos);
+                    if (bedState.getBlock() instanceof SleepingBagBlock bagBlock) {
+                        return bagBlock.getTier().isInsulated()
+                                ? TentThermalRules.SleepingBagThermalState.INSULATED
+                                : TentThermalRules.SleepingBagThermalState.BASIC;
+                    }
+                    if (bedState.is(ModTags.Blocks.SLEEPING_BAGS)) {
+                        return TentThermalRules.SleepingBagThermalState.THIRD_PARTY_TAG;
+                    }
+                }
+            }
+        }
+
+        return TentThermalRules.SleepingBagThermalState.NONE;
     }
 
     /**

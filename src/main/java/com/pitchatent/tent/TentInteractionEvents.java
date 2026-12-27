@@ -11,15 +11,22 @@ import com.pitchatent.blockentity.TentCoreBlockEntity;
 import com.pitchatent.guide.ManualFirstJoinHelper;
 import com.pitchatent.registry.ModCriteriaTriggers;
 import com.pitchatent.registry.ModItems;
+import com.pitchatent.thermal.TentThermalService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
@@ -89,6 +96,53 @@ public final class TentInteractionEvents {
                 event.getOriginal().getPersistentData(),
                 event.getEntity().getPersistentData()
         );
+    }
+
+    @SubscribeEvent
+    public static void onLivingAttack(LivingAttackEvent event) {
+        if (!(event.getEntity() instanceof Player victim)) {
+            return;
+        }
+        Level level = victim.level();
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        DamageSource source = event.getSource();
+        if (!(source.is(DamageTypes.MOB_ATTACK)
+                || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)
+                || source.is(DamageTypes.STING))) {
+            return;
+        }
+        Entity direct = source.getDirectEntity();
+        if (!(direct instanceof Mob attacker) || source.getEntity() != attacker) {
+            return;
+        }
+        TentCoreBlockEntity core = TentThermalService.findContainingCompleteTent(level, victim);
+        if (core == null) {
+            return;
+        }
+
+        Vec3 attackerCenter = new Vec3(
+                attacker.getX(),
+                attacker.getY() + attacker.getBbHeight() * 0.5D,
+                attacker.getZ()
+        );
+        Vec3 victimCenter = new Vec3(
+                victim.getX(),
+                victim.getY() + victim.getBbHeight() * 0.5D,
+                victim.getZ()
+        );
+        Vec3 attackerLocal = TentGeometry.toLocalCoords(core.getBlockPos(), core.getFacing(), attackerCenter);
+        Vec3 victimLocal = TentGeometry.toLocalCoords(core.getBlockPos(), core.getFacing(), victimCenter);
+
+        if (TentProtectionRules.shouldBlockExternalMeleeAttack(
+                attackerLocal.x, attackerLocal.y, attackerLocal.z,
+                victimLocal.x, victimLocal.y, victimLocal.z,
+                core.getFrontDoorState(),
+                core.getBackDoorState()
+        )) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.MONITOR)
