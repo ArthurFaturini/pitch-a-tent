@@ -31,7 +31,9 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 - **Interactive Front & Rear Doors:** Right-Click the front or back doorway independently to cycle `OPEN` → `PARTIAL` → `CLOSED` (with dynamic collision blocking mobs and players when closed).
 - **Calibrated Collision & Configurable Pack-Up:** Crouch (`Shift`) to enter cleanly without head clipping. `Shift + Right-Click` any tent part with any **Camping Hammer** (or empty hand if configured) to pack up instantly (`INSTANT`) or step-by-step in reverse order (`REVERSE`), recovering every stake, pole, exact rope item, dyed tarp, groundsheet, and lantern.
 - **Modded Rope Support:** Accepts `#forge:ropes` automatically (*Supplementaries*, *Farmer's Delight*, etc.), with configurable fallback to vanilla `minecraft:string`.
-- **Thermal Microclimate & Survival Mod Compatibility (Optional):** Built-in tent microclimate engine with zero hard dependencies for **Cold Sweat**, **Tough As Nails**, and **Legendary Survival Overhaul** — closing doors + installing a Groundsheet insulates against freezing cold, opening doors provides desert shade/ventilation, and hanging/floor lanterns plus nearby campfires (when doors are open/partial) actively warm or cool the interior.
+- **Basic & Insulated Sleeping Bags (16 Colors + Cauldron):** Craft portable `Sleeping Bags` or upgrade them into cold-insulating `Insulated Sleeping Bags` in natural olive + 16 dye colors. Supports `TACTILE` rolled (`1×1`) → unrolled (`2×1`) or `INSTANT` placement, **Temporary Respawn with Fallback** (restoring your primary bed when packed up), and `#pitchatent:sleeping_bags` thermal synergy for third-party mods like *Comforts*.
+- **In-Tent Rest Mode & Wall Melee Protection:** Lie down inside a complete tent to enter cozy Rest Mode with contextual ambient thoughts, a subtle heart-timer for gentle health regeneration, chat/HUD access, and a choice to sleep until dawn or stand up. Complete tent sidewalls and closed doors also block external melee attacks.
+- **Thermal Microclimate & Survival Mod Compatibility (Optional):** Built-in tent microclimate engine with zero hard dependencies for **Cold Sweat**, **Tough As Nails**, and **Legendary Survival Overhaul** — closing doors + installing a Groundsheet + resting in an Insulated Sleeping Bag insulates against freezing cold, opening doors provides desert shade/ventilation, and hanging/floor lanterns plus nearby campfires (when doors are open/partial) actively warm or cool the interior.
 
 ---
 
@@ -43,7 +45,9 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 - **Tent Pole** (`S / S / S` — 3 sticks, crafts 2): Forms the front and rear A-Frame ridge supports.
 - **Canvas Tarp** (`WWW / SWS` — wool + string): Covers the roped frame in natural olive or any of the 16 dye colors.
 - **Tent Groundsheet** (`WSW` — 2 wool + 1 string): Optional 16-color interior floor tarp.
-- **Camping Manual** (`book + stick + string`, shapeless): Standalone 9-page illustrated field guide.
+- **Sleeping Bag** (`_S_ / WWW / _S_` — 3 wool + 2 string): Portable 16-color sleeping bag with tactile unrolling, in-tent rest mode, and temporary respawn fallback.
+- **Insulated Sleeping Bag** (`FLF / LBL / FLF` — 4 feathers + 4 leather + Sleeping Bag): Thermal upgrade preserving color and adding cold-weather insulation.
+- **Camping Manual** (`book + stick + string`, shapeless): Standalone illustrated field guide.
 
 ### Pitching Flow
 1. **Stakes (4):** Right-Click flat, unobstructed ground with a `Tent Stake` to lock the blueprint, place the remaining 3 stakes on the corner markers, and hammer all 4 with the `Camping Hammer`.
@@ -58,7 +62,7 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 
 - **Minecraft / Forge:** `1.20.1` with Forge `[47,)` (compatible across all Forge 47.x builds, both Singleplayer and Dedicated Servers).
 - **Recipe Discovery:** Full vanilla **Recipe Book** unlock advancements and **JEI** support for all items and 16 colored tarp variants.
-- **Rope Mods & Server Config:** Native `#forge:ropes` tag compatibility plus synced `pitchatent-server.toml` config (`stringFallbackMode`, `[hammers]`, `[hammering]`, `[tent]` including `disassemblyMode` and `requireHammerToDisassemble`, `[ropes]` `maxRopeStretchDistance`, and `[thermal]` `enabled` / `campfireSearchRadius` / `thermalIntensityScale`).
+- **Rope Mods & Server Config:** Native `#forge:ropes` and `#pitchatent:sleeping_bags` tag compatibility plus synced `pitchatent-server.toml` config (`stringFallbackMode`, `[hammers]`, `[hammering]`, `[tent]`, `[ropes]`, `[thermal]`, and `[sleeping_bags]`).
 - **Thermal Survival Mods (100% Optional):** Soft-dependency integrations for **Cold Sweat**, **Tough As Nails**, and **Legendary Survival Overhaul** with zero runtime cost in vanilla setups.
 - **Embeddium + Oculus (Shaders):** Fully compatible. Because the continuous A-Frame canvas is rendered via a `BlockEntityRenderer`, enable **Block Entity Shadows** in your shaderpack settings if you want the canvas to cast real-time shadows.
 
@@ -66,7 +70,7 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 
 ## Project Links
 
-- [Roadmap](ROADMAP.md) — Completed milestones and planned versions (`v2.0` through `v3.0`).
-- [Changelog](CHANGELOG.md) — Release notes for `v1.3.0`, `v1.2.0`, `v1.1.0`, and `v1.0.0`.
+- [Roadmap](ROADMAP.md) — Completed milestones and planned versions (`v1.4.1` through `v2.0`).
+- [Changelog](CHANGELOG.md) — Release notes for `v1.4.0`, `v1.3.0`, `v1.2.0`, `v1.1.0`, and `v1.0.0`.
 - [Contributing](CONTRIBUTING.md) — Development setup, branch conventions, and PR guidelines.
 - [License](LICENSE.txt) — Released under the **MIT License**.

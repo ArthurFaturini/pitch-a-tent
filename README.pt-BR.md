@@ -31,7 +31,9 @@ Um **mod Vanilla+ de acampamento tátil** para Minecraft Forge 1.20.1 focado na 
 - **Portas Interativas na Frente e Atrás:** Clique com o botão direito na entrada frontal ou traseira de forma independente para alternar `ABERTA` → `MEIO-ABERTA` → `FECHADA` (com colisão dinâmica bloqueando jogadores e mobs quando fechada).
 - **Colisão Calibrada e Desmontagem Configurável:** Agache (`Shift`) para entrar suavemente sem a câmera atravessar o teto. Use `Shift + Botão Direito` em qualquer parte da barraca com qualquer **Martelo de Acampamento** (ou mão vazia, se configurado) para desmontar instantaneamente (`INSTANT`) ou passo a passo na ordem inversa (`REVERSE`), recuperando cada estaca, mastro, corda exata, lona tingida, lona de piso e lanterna.
 - **Compatibilidade com Cordas de Mods:** Aceita automaticamente `#forge:ropes` (*Supplementaries*, *Farmer's Delight*, etc.), com fallback configurável para `minecraft:string` do jogo base.
-- **Microclima Térmico e Compatibilidade com Mods de Sobrevivência (Opcional):** Motor térmico interno sem nenhuma dependência obrigatória para **Cold Sweat**, **Tough As Nails** e **Legendary Survival Overhaul** — fechar as portas + instalar a Lona de Piso isola contra o frio extremo, abrir as portas ventila e dá sombra no deserto, e lanternas (penduradas ou no piso) além de fogueiras próximas (com portas abertas/meio-abertas) aquecem ou resfriam o interior.
+- **Sacos de Dormir Básico e Térmico (16 Cores + Caldeirão):** Crafte `Sacos de Dormir` portáteis ou faça upgrade para `Sacos de Dormir Térmicos` em verde-oliva natural + 16 cores tingíveis. Suporta colocação `TACTILE` enrolado (`1×1`) → desenrolado (`2×1`) ou `INSTANT`, **Respawn Temporário com Fallback** (restaurando sua cama principal ao guardar) e sinergia térmica via tag `#pitchatent:sleeping_bags` para mods como *Comforts*.
+- **Modo Descanso na Barraca e Proteção Melee:** Deite-se dentro de uma barraca completa para entrar no Modo Descanso com pensamentos contextuais, coração-timer sutil de regeneração suave de vida, acesso ao chat/HUD e escolha entre dormir até o amanhecer ou levantar. As paredes completas e portas fechadas também bloqueiam ataques corpo a corpo externos.
+- **Microclima Térmico e Compatibilidade com Mods de Sobrevivência (Opcional):** Motor térmico interno sem nenhuma dependência obrigatória para **Cold Sweat**, **Tough As Nails** e **Legendary Survival Overhaul** — fechar as portas + instalar a Lona de Piso + descansar em um Saco de Dormir Térmico isola contra o frio extremo, abrir as portas ventila e dá sombra no deserto, e lanternas (penduradas ou no piso) além de fogueiras próximas (com portas abertas/meio-abertas) aquecem ou resfriam o interior.
 
 ---
 
@@ -43,7 +45,9 @@ Um **mod Vanilla+ de acampamento tátil** para Minecraft Forge 1.20.1 focado na 
 - **Vara de Barraca** (`S / S / S` — 3 gravetos, rende 2): Forma os mastros frontal e traseiro da cumeeira A-Frame.
 - **Lona de Barraca** (`WWW / SWS` — lã + linha): Cobre a estrutura de cordas em verde-oliva natural ou em qualquer uma das 16 cores.
 - **Lona de Piso da Barraca** (`WSW` — 2 lãs + 1 linha): Lona interna opcional de piso em 16 cores.
-- **Manual de Acampamento** (`livro + graveto + linha`, sem formato fixo): Guia de campo ilustrado independente de 9 páginas.
+- **Saco de Dormir** (`_S_ / WWW / _S_` — 3 lãs + 2 linhas): Saco de dormir portátil em 16 cores com desenrolar tátil, modo descanso na barraca e respawn temporário com fallback.
+- **Saco de Dormir Térmico** (`FLF / LBL / FLF` — 4 penas + 4 couros + Saco de Dormir): Upgrade térmico que preserva a cor e adiciona isolamento contra o frio.
+- **Manual de Acampamento** (`livro + graveto + linha`, sem formato fixo): Guia de campo ilustrado independente.
 
 ### Fluxo de Montagem
 1. **Estacas (4):** Clique com o botão direito em terreno plano e livre usando uma `Estaca de Barraca` para travar o gabarito, coloque as outras 3 estacas nos marcadores dos cantos e finque todas com o `Martelo de Acampamento`.
@@ -58,7 +62,7 @@ Um **mod Vanilla+ de acampamento tátil** para Minecraft Forge 1.20.1 focado na 
 
 - **Minecraft / Forge:** `1.20.1` com Forge `[47,)` (compatível com toda a família Forge 47.x, tanto em Singleplayer quanto em Servidor Dedicado).
 - **Descoberta de Receitas:** Suporte completo ao **Livro de Receitas** vanilla (com advancements de desbloqueio) e ao **JEI** para todos os itens e as 16 variantes coloridas de lona.
-- **Mods de Corda e Config do Servidor:** Compatibilidade nativa via `#forge:ropes` além da config sincronizada `pitchatent-server.toml` (`stringFallbackMode`, `[hammers]`, `[hammering]`, `[tent]` incluindo `disassemblyMode` e `requireHammerToDisassemble`, `[ropes]` `maxRopeStretchDistance` e `[thermal]` `enabled` / `campfireSearchRadius` / `thermalIntensityScale`).
+- **Mods de Corda e Config do Servidor:** Compatibilidade nativa via `#forge:ropes` e `#pitchatent:sleeping_bags` além da config sincronizada `pitchatent-server.toml` (`stringFallbackMode`, `[hammers]`, `[hammering]`, `[tent]`, `[ropes]`, `[thermal]` e `[sleeping_bags]`).
 - **Mods Térmicos de Sobrevivência (100% Opcionais):** Integrações soft-dependency para **Cold Sweat**, **Tough As Nails** e **Legendary Survival Overhaul** com custo zero no jogo base.
 - **Embeddium + Oculus (Shaders):** Totalmente compatível. Como a lona A-Frame contínua é renderizada via `BlockEntityRenderer`, ative **Block Entity Shadows** nas configurações do seu shaderpack caso queira que a barraca projete sombras em tempo real.
 
@@ -66,7 +70,7 @@ Um **mod Vanilla+ de acampamento tátil** para Minecraft Forge 1.20.1 focado na 
 
 ## Links do Projeto
 
-- [Roadmap](ROADMAP.md) — Marcos concluídos e versões planejadas (`v2.0` a `v3.0`).
-- [Changelog](CHANGELOG.md) — Notas de lançamento da `v1.3.0`, `v1.2.0`, `v1.1.0` e `v1.0.0`.
+- [Roadmap](ROADMAP.md) — Marcos concluídos e versões planejadas (`v1.4.1` a `v2.0`).
+- [Changelog](CHANGELOG.md) — Notas de lançamento da `v1.4.0`, `v1.3.0`, `v1.2.0`, `v1.1.0` e `v1.0.0`.
 - [Como Contribuir](CONTRIBUTING.md) — Ambiente de desenvolvimento, padrão de branches e guia de PRs.
 - [Licença](LICENSE.txt) — Distribuído sob a **Licença MIT**.
