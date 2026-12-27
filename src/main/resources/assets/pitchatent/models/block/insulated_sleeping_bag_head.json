@@ -1,0 +1,77 @@
+{
+  "textures": {
+    "fabric": "pitchatent:block/sleeping_bag_insulated_fabric",
+    "details": "pitchatent:block/sleeping_bag_details",
+    "particle": "pitchatent:block/sleeping_bag_insulated_fabric"
+  },
+  "elements": [
+    {
+      "name": "thermal_pad_base",
+      "from": [0.5, 0.0, 0.5],
+      "to": [15.5, 2.0, 16.0],
+      "faces": {
+        "north": { "uv": [0.5, 14, 15.5, 16], "texture": "#details" },
+        "east":  { "uv": [0.5, 14, 16, 16], "texture": "#details" },
+        "west":  { "uv": [0, 14, 15.5, 16], "texture": "#details" },
+        "up":    { "uv": [0.5, 0.5, 15.5, 16], "texture": "#fabric", "tintindex": 0 }
+      }
+    },
+    {
+      "name": "plush_pillow",
+      "from": [1.75, 2.0, 1.25],
+      "to": [14.25, 3.9, 7.25],
+      "faces": {
+        "north": { "uv": [1, 1, 14, 3.5], "texture": "#details" },
+        "south": { "uv": [1, 1, 14, 3.5], "texture": "#details" },
+        "east":  { "uv": [1, 1, 7, 3.5], "texture": "#details" },
+        "west":  { "uv": [1, 1, 7, 3.5], "texture": "#details" },
+        "up":    { "uv": [1, 1, 14, 7], "texture": "#details" }
+      }
+    },
+    {
+      "name": "fleece_collar_cuff",
+      "from": [0.75, 2.0, 7.5],
+      "to": [15.25, 3.45, 10.75],
+      "faces": {
+        "north": { "uv": [0, 1, 15, 3], "texture": "#details" },
+        "south": { "uv": [0, 1, 15, 3], "texture": "#details" },
+        "east":  { "uv": [0, 1, 4, 3], "texture": "#details" },
+        "west":  { "uv": [0, 1, 4, 3], "texture": "#details" },
+        "up":    { "uv": [0, 1, 15, 5], "texture": "#details" }
+      }
+    },
+    {
+      "name": "quilted_upper_body",
+      "from": [0.5, 2.0, 10.75],
+      "to": [15.5, 3.25, 16.0],
+      "faces": {
+        "north": { "uv": [0.5, 12.75, 15.5, 14], "texture": "#fabric", "tintindex": 0 },
+        "east":  { "uv": [10.75, 12.75, 16, 14], "texture": "#fabric", "tintindex": 0 },
+        "west":  { "uv": [10.75, 12.75, 16, 14], "texture": "#fabric", "tintindex": 0 },
+        "up":    { "uv": [0.5, 10.75, 15.5, 16], "texture": "#fabric", "tintindex": 0 }
+      }
+    },
+    {
+      "name": "left_bolster",
+      "from": [0.5, 3.25, 10.75],
+      "to": [2.25, 3.6, 16.0],
+      "faces": {
+        "north": { "uv": [0.5, 12, 2.25, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "east":  { "uv": [10.75, 12, 16, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "west":  { "uv": [10.75, 12, 16, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "up":    { "uv": [0.5, 10.75, 2.25, 16], "texture": "#fabric", "tintindex": 0 }
+      }
+    },
+    {
+      "name": "right_bolster",
+      "from": [13.75, 3.25, 10.75],
+      "to": [15.5, 3.6, 16.0],
+      "faces": {
+        "north": { "uv": [13.75, 12, 15.5, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "east":  { "uv": [10.75, 12, 16, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "west":  { "uv": [10.75, 12, 16, 12.5], "texture": "#fabric", "tintindex": 0 },
+        "up":    { "uv": [13.75, 10.75, 15.5, 16], "texture": "#fabric", "tintindex": 0 }
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package com.pitchatent.registry;
 import com.pitchatent.PitchATentMod;
 import com.pitchatent.recipe.CanvasTarpCraftRecipe;
 import com.pitchatent.recipe.CanvasTarpDyeRecipe;
+import com.pitchatent.recipe.SleepingBagUpgradeRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraftforge.registries.DeferredRegister;
@@ -19,6 +20,9 @@ public final class ModRecipeSerializers {
     public static final RegistryObject<RecipeSerializer<CanvasTarpDyeRecipe>> CANVAS_TARP_DYEING =
             RECIPE_SERIALIZERS.register("canvas_tarp_dyeing",
                     () -> new SimpleCraftingRecipeSerializer<>(CanvasTarpDyeRecipe::new));
+
+    public static final RegistryObject<RecipeSerializer<SleepingBagUpgradeRecipe>> SLEEPING_BAG_UPGRADE =
+            RECIPE_SERIALIZERS.register("sleeping_bag_upgrade", SleepingBagUpgradeRecipe.Serializer::new);
 
     private ModRecipeSerializers() {
     }

@@ -1,0 +1,26 @@
+{
+  "parent": "pitchatent:camping/pitch_first_tent",
+  "display": {
+    "icon": {
+      "item": "pitchatent:sleeping_bag"
+    },
+    "title": {
+      "translate": "advancement.pitchatent.cozy_rest.title"
+    },
+    "description": {
+      "translate": "advancement.pitchatent.cozy_rest.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "rested_in_tent": {
+      "trigger": "pitchatent:tent_action",
+      "conditions": {
+        "action": "rest_in_tent"
+      }
+    }
+  }
+}

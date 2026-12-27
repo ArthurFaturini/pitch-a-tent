@@ -1,0 +1,32 @@
+{
+  "parent": "pitchatent:camping/roll_out_camp",
+  "display": {
+    "icon": {
+      "item": "pitchatent:insulated_sleeping_bag"
+    },
+    "title": {
+      "translate": "advancement.pitchatent.insulated_comfort.title"
+    },
+    "description": {
+      "translate": "advancement.pitchatent.insulated_comfort.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_insulated_bag": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "pitchatent:insulated_sleeping_bag"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "textures": {
+    "fabric": "pitchatent:block/sleeping_bag_insulated_fabric",
+    "details": "pitchatent:block/sleeping_bag_details",
+    "particle": "pitchatent:block/sleeping_bag_insulated_fabric"
+  },
+  "elements": [
+    {
+      "name": "insulated_rolled_bundle",
+      "from": [1.5, 0.0, 4.25],
+      "to": [14.5, 5.5, 11.75],
+      "faces": {
+        "north": { "uv": [1.5, 10, 14.5, 15.5], "texture": "#fabric", "tintindex": 0 },
+        "south": { "uv": [1.5, 10, 14.5, 15.5], "texture": "#fabric", "tintindex": 0 },
+        "east":  { "uv": [0, 8, 7.5, 13.5], "texture": "#details" },
+        "west":  { "uv": [0, 8, 7.5, 13.5], "texture": "#details" },
+        "up":    { "uv": [1.5, 4.25, 14.5, 11.75], "texture": "#fabric", "tintindex": 0 }
+      }
+    },
+    {
+      "name": "left_leather_strap",
+      "from": [3.5, 0.0, 4.05],
+      "to": [5.0, 5.7, 11.95],
+      "faces": {
+        "north": { "uv": [10, 8, 12, 15], "texture": "#details" },
+        "south": { "uv": [10, 8, 12, 15], "texture": "#details" },
+        "east":  { "uv": [10, 8, 12, 15], "texture": "#details" },
+        "west":  { "uv": [10, 8, 12, 15], "texture": "#details" },
+        "up":    { "uv": [10, 8, 12, 15], "texture": "#details" }
+      }
+    },
+    {
+      "name": "right_leather_strap",
+      "from": [11.0, 0.0, 4.05],
+      "to": [12.5, 5.7, 11.95],
+      "faces": {
+        "north": { "uv": [10, 8, 12, 15], "texture": "#details" },
+        "south": { "uv": [10, 8, 12, 15], "texture": "#details" },
+        "east":  { "uv": [10, 8, 12, 15], "texture": "#details" },
+        "west":  { "uv": [10, 8, 12, 15], "texture": "#details" },
+        "up":    { "uv": [10, 8, 12, 15], "texture": "#details" }
+      }
+    },
+    {
+      "name": "leather_carry_handle",
+      "from": [5.0, 5.5, 7.4],
+      "to": [11.0, 6.2, 8.6],
+      "faces": {
+        "north": { "uv": [12, 9, 15, 11], "texture": "#details" },
+        "south": { "uv": [12, 9, 15, 11], "texture": "#details" },
+        "up":    { "uv": [12, 9, 15, 11], "texture": "#details" }
+      }
+    }
+  ]
+}

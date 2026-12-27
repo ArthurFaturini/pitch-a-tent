@@ -1,0 +1,19 @@
+{
+  "textures": {
+    "fabric": "pitchatent:block/sleeping_bag_fabric",
+    "particle": "pitchatent:block/sleeping_bag_fabric"
+  },
+  "elements": [
+    {
+      "name": "foot_blanket",
+      "from": [1.0, 0.0, 0.0],
+      "to": [15.0, 2.25, 15.0],
+      "faces": {
+        "south": { "uv": [1, 13.75, 15, 16], "texture": "#fabric", "tintindex": 0 },
+        "east":  { "uv": [0, 13.75, 15, 16], "texture": "#fabric", "tintindex": 0 },
+        "west":  { "uv": [0, 13.75, 15, 16], "texture": "#fabric", "tintindex": 0 },
+        "up":    { "uv": [1, 0, 15, 15], "texture": "#fabric", "tintindex": 0 }
+      }
+    }
+  ]
+}

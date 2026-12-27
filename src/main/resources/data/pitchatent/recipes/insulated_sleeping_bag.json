@@ -1,0 +1,25 @@
+{
+  "type": "pitchatent:sleeping_bag_upgrade",
+  "category": "misc",
+  "group": "pitchatent:insulated_sleeping_bag",
+  "pattern": [
+    "FLF",
+    "LBL",
+    "FLF"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:feather"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "B": {
+      "item": "pitchatent:sleeping_bag"
+    }
+  },
+  "result": {
+    "item": "pitchatent:insulated_sleeping_bag",
+    "count": 1
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "parent": "pitchatent:camping/gather_kit",
+  "display": {
+    "icon": {
+      "item": "pitchatent:sleeping_bag"
+    },
+    "title": {
+      "translate": "advancement.pitchatent.roll_out_camp.title"
+    },
+    "description": {
+      "translate": "advancement.pitchatent.roll_out_camp.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "unrolled_bag": {
+      "trigger": "pitchatent:tent_action",
+      "conditions": {
+        "action": "unroll_sleeping_bag"
+      }
+    }
+  }
+}

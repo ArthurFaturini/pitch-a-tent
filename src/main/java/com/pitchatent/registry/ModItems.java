@@ -6,8 +6,10 @@ import com.pitchatent.item.CampingManualItem;
 import com.pitchatent.item.CanvasTarpItem;
 import com.pitchatent.item.GroundsheetItem;
 import com.pitchatent.item.HammerTier;
+import com.pitchatent.item.SleepingBagItem;
 import com.pitchatent.item.TentPoleItem;
 import com.pitchatent.item.TentStakeItem;
+import com.pitchatent.sleepingbag.SleepingBagTier;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -44,6 +46,12 @@ public final class ModItems {
 
     public static final RegistryObject<Item> GROUNDSHEET = ITEMS.register("groundsheet",
             () -> new GroundsheetItem(new Item.Properties().stacksTo(16)));
+
+    public static final RegistryObject<Item> SLEEPING_BAG = ITEMS.register("sleeping_bag",
+            () -> new SleepingBagItem(ModBlocks.SLEEPING_BAG.get(), SleepingBagTier.BASIC, new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> INSULATED_SLEEPING_BAG = ITEMS.register("insulated_sleeping_bag",
+            () -> new SleepingBagItem(ModBlocks.INSULATED_SLEEPING_BAG.get(), SleepingBagTier.INSULATED, new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> CAMPING_MANUAL = ITEMS.register("camping_manual",
             () -> new CampingManualItem(new Item.Properties().stacksTo(1)));

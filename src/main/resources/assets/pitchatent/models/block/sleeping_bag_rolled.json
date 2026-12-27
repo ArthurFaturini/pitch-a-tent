@@ -1,0 +1,45 @@
+{
+  "textures": {
+    "fabric": "pitchatent:block/sleeping_bag_fabric",
+    "details": "pitchatent:block/sleeping_bag_details",
+    "particle": "pitchatent:block/sleeping_bag_fabric"
+  },
+  "elements": [
+    {
+      "name": "rolled_bundle",
+      "from": [2.0, 0.0, 5.0],
+      "to": [14.0, 4.5, 11.0],
+      "faces": {
+        "north": { "uv": [2, 11, 14, 15.5], "texture": "#fabric", "tintindex": 0 },
+        "south": { "uv": [2, 11, 14, 15.5], "texture": "#fabric", "tintindex": 0 },
+        "east":  { "uv": [0, 8, 6, 12.5], "texture": "#details" },
+        "west":  { "uv": [0, 8, 6, 12.5], "texture": "#details" },
+        "up":    { "uv": [2, 5, 14, 11], "texture": "#fabric", "tintindex": 0 }
+      }
+    },
+    {
+      "name": "left_strap",
+      "from": [4.0, 0.0, 4.85],
+      "to": [5.25, 4.65, 11.15],
+      "faces": {
+        "north": { "uv": [10, 8, 12, 14], "texture": "#details" },
+        "south": { "uv": [10, 8, 12, 14], "texture": "#details" },
+        "east":  { "uv": [10, 8, 12, 14], "texture": "#details" },
+        "west":  { "uv": [10, 8, 12, 14], "texture": "#details" },
+        "up":    { "uv": [10, 8, 12, 14], "texture": "#details" }
+      }
+    },
+    {
+      "name": "right_strap",
+      "from": [10.75, 0.0, 4.85],
+      "to": [12.0, 4.65, 11.15],
+      "faces": {
+        "north": { "uv": [10, 8, 12, 14], "texture": "#details" },
+        "south": { "uv": [10, 8, 12, 14], "texture": "#details" },
+        "east":  { "uv": [10, 8, 12, 14], "texture": "#details" },
+        "west":  { "uv": [10, 8, 12, 14], "texture": "#details" },
+        "up":    { "uv": [10, 8, 12, 14], "texture": "#details" }
+      }
+    }
+  ]
+}

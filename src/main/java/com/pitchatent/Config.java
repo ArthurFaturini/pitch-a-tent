@@ -1,6 +1,7 @@
 package com.pitchatent;
 
 import com.pitchatent.item.HammerTier;
+import com.pitchatent.sleepingbag.SleepingBagRules;
 import com.pitchatent.tent.HammeringRules;
 import com.pitchatent.tent.ReverseDisassemblyRules;
 import com.pitchatent.thermal.TentThermalRules;
@@ -74,6 +75,14 @@ public class Config {
     private static final ForgeConfigSpec.BooleanValue THERMAL_ENABLED;
     private static final ForgeConfigSpec.IntValue THERMAL_CAMPFIRE_SEARCH_RADIUS;
     private static final ForgeConfigSpec.DoubleValue THERMAL_INTENSITY_SCALE;
+
+    private static final ForgeConfigSpec.EnumValue<SleepingBagRules.PlacementMode> SLEEPING_BAG_PLACEMENT_MODE;
+    private static final ForgeConfigSpec.EnumValue<SleepingBagRules.RespawnMode> SLEEPING_BAG_RESPAWN_MODE;
+    private static final ForgeConfigSpec.BooleanValue REST_REGEN_ENABLED;
+    private static final ForgeConfigSpec.IntValue REST_REGEN_INTERVAL_TICKS;
+    private static final ForgeConfigSpec.IntValue REST_REGEN_MIN_FOOD_LEVEL;
+    private static final ForgeConfigSpec.DoubleValue INSULATED_SLEEPING_BAG_COLD_BONUS;
+    private static final ForgeConfigSpec.DoubleValue THIRD_PARTY_SLEEPING_BAG_TENT_SYNERGY;
 
     static {
         BUILDER.push("hammers");
@@ -195,6 +204,67 @@ public class Config {
                         TentThermalRules.MAX_INTENSITY_SCALE
                 );
         BUILDER.pop();
+
+        BUILDER.push("sleeping_bags");
+        SLEEPING_BAG_PLACEMENT_MODE = BUILDER
+                .comment(
+                        "Controls how sleeping bags are placed and packed.",
+                        "TACTILE = place rolled (1x1), Right-Click to unroll (2x1), Shift+RMB empty-handed to roll back up then pick up (default).",
+                        "INSTANT = place unrolled (2x1) immediately if space is valid; Shift+RMB empty-handed picks up directly."
+                )
+                .defineEnum("placementMode", SleepingBagRules.DEFAULT_PLACEMENT_MODE);
+        SLEEPING_BAG_RESPAWN_MODE = BUILDER
+                .comment(
+                        "Controls how sleeping bags interact with the player's respawn point.",
+                        "TEMPORARY_FALLBACK = sets the sleeping bag as a temporary respawn while placed; automatically restores your previous primary bed when rolled up, picked up, or broken (default).",
+                        "NEVER_OVERRIDE = sleeping bags never modify the player's respawn point."
+                )
+                .defineEnum("respawnMode", SleepingBagRules.DEFAULT_RESPAWN_MODE);
+        REST_REGEN_ENABLED = BUILDER
+                .comment(
+                        "When true (default), resting on a sleeping bag inside a complete tent gently restores health",
+                        "without applying the Regeneration potion effect (requires no nearby monsters and enough food)."
+                )
+                .define("restRegenerationEnabled", SleepingBagRules.DEFAULT_REST_REGEN_ENABLED);
+        REST_REGEN_INTERVAL_TICKS = BUILDER
+                .comment("Ticks between each 0.5-heart rest heal inside a complete tent (20 ticks = 1 second, default 80 = 4s).")
+                .defineInRange(
+                        "restRegenerationIntervalTicks",
+                        SleepingBagRules.DEFAULT_REST_REGEN_INTERVAL_TICKS,
+                        SleepingBagRules.MIN_REST_REGEN_INTERVAL_TICKS,
+                        SleepingBagRules.MAX_REST_REGEN_INTERVAL_TICKS
+                );
+        REST_REGEN_MIN_FOOD_LEVEL = BUILDER
+                .comment("Minimum food level (0..20) required for gentle rest regeneration inside a complete tent.")
+                .defineInRange(
+                        "restRegenerationMinFoodLevel",
+                        SleepingBagRules.DEFAULT_REST_REGEN_FOOD_LEVEL,
+                        SleepingBagRules.MIN_REST_REGEN_FOOD_LEVEL,
+                        SleepingBagRules.MAX_REST_REGEN_FOOD_LEVEL
+                );
+        INSULATED_SLEEPING_BAG_COLD_BONUS = BUILDER
+                .comment(
+                        "Cold insulation bonus granted while resting or sleeping in an Insulated Sleeping Bag.",
+                        "Applied at full strength inside a complete tent and at reduced strength outdoors (scaled by [thermal].thermalIntensityScale)."
+                )
+                .defineInRange(
+                        "insulatedColdBonus",
+                        SleepingBagRules.DEFAULT_INSULATED_COLD_BONUS,
+                        SleepingBagRules.MIN_INSULATED_COLD_BONUS,
+                        SleepingBagRules.MAX_INSULATED_COLD_BONUS
+                );
+        THIRD_PARTY_SLEEPING_BAG_TENT_SYNERGY = BUILDER
+                .comment(
+                        "Extra cold insulation synergy granted when sleeping in a third-party #pitchatent:sleeping_bags block",
+                        "(e.g. Comforts) inside a complete Pitch A Tent tent."
+                )
+                .defineInRange(
+                        "thirdPartySleepingBagTentSynergy",
+                        SleepingBagRules.DEFAULT_THIRD_PARTY_TENT_SYNERGY,
+                        SleepingBagRules.MIN_THIRD_PARTY_TENT_SYNERGY,
+                        SleepingBagRules.MAX_THIRD_PARTY_TENT_SYNERGY
+                );
+        BUILDER.pop();
     }
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
@@ -218,6 +288,14 @@ public class Config {
     public static boolean thermalEnabled = TentThermalRules.DEFAULT_ENABLED;
     public static int thermalCampfireSearchRadius = TentThermalRules.DEFAULT_CAMPFIRE_SEARCH_RADIUS;
     public static double thermalIntensityScale = TentThermalRules.DEFAULT_INTENSITY_SCALE;
+
+    public static SleepingBagRules.PlacementMode sleepingBagPlacementMode = SleepingBagRules.DEFAULT_PLACEMENT_MODE;
+    public static SleepingBagRules.RespawnMode sleepingBagRespawnMode = SleepingBagRules.DEFAULT_RESPAWN_MODE;
+    public static boolean restRegenerationEnabled = SleepingBagRules.DEFAULT_REST_REGEN_ENABLED;
+    public static int restRegenerationIntervalTicks = SleepingBagRules.DEFAULT_REST_REGEN_INTERVAL_TICKS;
+    public static int restRegenerationMinFoodLevel = SleepingBagRules.DEFAULT_REST_REGEN_FOOD_LEVEL;
+    public static double insulatedSleepingBagColdBonus = SleepingBagRules.DEFAULT_INSULATED_COLD_BONUS;
+    public static double thirdPartySleepingBagTentSynergy = SleepingBagRules.DEFAULT_THIRD_PARTY_TENT_SYNERGY;
 
     private static int woodHammerDurability = HammerTier.WOOD.getDefaultDurability();
     private static int stoneHammerDurability = HammerTier.STONE.getDefaultDurability();
@@ -283,6 +361,14 @@ public class Config {
         thermalEnabled = THERMAL_ENABLED.get();
         thermalCampfireSearchRadius = TentThermalRules.clampCampfireSearchRadius(THERMAL_CAMPFIRE_SEARCH_RADIUS.get());
         thermalIntensityScale = TentThermalRules.clampIntensityScale(THERMAL_INTENSITY_SCALE.get());
+
+        sleepingBagPlacementMode = SLEEPING_BAG_PLACEMENT_MODE.get();
+        sleepingBagRespawnMode = SLEEPING_BAG_RESPAWN_MODE.get();
+        restRegenerationEnabled = REST_REGEN_ENABLED.get();
+        restRegenerationIntervalTicks = SleepingBagRules.clampRestRegenInterval(REST_REGEN_INTERVAL_TICKS.get());
+        restRegenerationMinFoodLevel = SleepingBagRules.clampRestRegenMinFood(REST_REGEN_MIN_FOOD_LEVEL.get());
+        insulatedSleepingBagColdBonus = SleepingBagRules.clampInsulatedColdBonus(INSULATED_SLEEPING_BAG_COLD_BONUS.get());
+        thirdPartySleepingBagTentSynergy = SleepingBagRules.clampThirdPartyTentSynergy(THIRD_PARTY_SLEEPING_BAG_TENT_SYNERGY.get());
     }
 
     private static void resetDefaults() {
@@ -317,6 +403,14 @@ public class Config {
         thermalEnabled = TentThermalRules.DEFAULT_ENABLED;
         thermalCampfireSearchRadius = TentThermalRules.DEFAULT_CAMPFIRE_SEARCH_RADIUS;
         thermalIntensityScale = TentThermalRules.DEFAULT_INTENSITY_SCALE;
+
+        sleepingBagPlacementMode = SleepingBagRules.DEFAULT_PLACEMENT_MODE;
+        sleepingBagRespawnMode = SleepingBagRules.DEFAULT_RESPAWN_MODE;
+        restRegenerationEnabled = SleepingBagRules.DEFAULT_REST_REGEN_ENABLED;
+        restRegenerationIntervalTicks = SleepingBagRules.DEFAULT_REST_REGEN_INTERVAL_TICKS;
+        restRegenerationMinFoodLevel = SleepingBagRules.DEFAULT_REST_REGEN_FOOD_LEVEL;
+        insulatedSleepingBagColdBonus = SleepingBagRules.DEFAULT_INSULATED_COLD_BONUS;
+        thirdPartySleepingBagTentSynergy = SleepingBagRules.DEFAULT_THIRD_PARTY_TENT_SYNERGY;
     }
 
     @SubscribeEvent

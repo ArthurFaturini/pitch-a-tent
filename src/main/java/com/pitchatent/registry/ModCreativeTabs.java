@@ -3,6 +3,7 @@ package com.pitchatent.registry;
 import com.pitchatent.PitchATentMod;
 import com.pitchatent.item.CanvasTarpItem;
 import com.pitchatent.item.GroundsheetItem;
+import com.pitchatent.item.SleepingBagItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -37,6 +38,14 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.GROUNDSHEET.get());
                         for (DyeColor color : DyeColor.values()) {
                             output.accept(GroundsheetItem.setColor(new ItemStack(ModItems.GROUNDSHEET.get()), color));
+                        }
+                        output.accept(ModItems.SLEEPING_BAG.get());
+                        for (DyeColor color : DyeColor.values()) {
+                            output.accept(SleepingBagItem.setColor(new ItemStack(ModItems.SLEEPING_BAG.get()), color));
+                        }
+                        output.accept(ModItems.INSULATED_SLEEPING_BAG.get());
+                        for (DyeColor color : DyeColor.values()) {
+                            output.accept(SleepingBagItem.setColor(new ItemStack(ModItems.INSULATED_SLEEPING_BAG.get()), color));
                         }
                     })
                     .build());
