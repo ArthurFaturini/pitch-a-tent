@@ -60,7 +60,7 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 
 ## Compatibility & Shaders
 
-- **Minecraft / Forge:** `1.20.1` with Forge `[47,)` (compatible across all Forge 47.x builds, both Singleplayer and Dedicated Servers).
+- **Minecraft / Forge:** `1.20.1` with Forge `[47.1.0,)` (compatible across Forge 47.1.0+ builds, both Singleplayer and Dedicated Servers).
 - **Recipe Discovery:** Full vanilla **Recipe Book** unlock advancements and **JEI** support for all items and 16 colored tarp variants.
 - **Rope Mods & Server Config:** Native `#forge:ropes` and `#pitchatent:sleeping_bags` tag compatibility plus synced `pitchatent-server.toml` config (`stringFallbackMode`, `[hammers]`, `[hammering]`, `[tent]`, `[ropes]`, `[thermal]`, and `[sleeping_bags]`).
 - **Thermal Survival Mods (100% Optional):** Soft-dependency integrations for **Cold Sweat**, **Tough As Nails**, and **Legendary Survival Overhaul** with zero runtime cost in vanilla setups.
@@ -70,7 +70,7 @@ A **Vanilla+ tactile camping mod** for Minecraft Forge 1.20.1 focused on hands-o
 
 ## Project Links
 
-- [Roadmap](ROADMAP.md) — Completed milestones and planned versions (`v1.4.1` through `v2.0`).
-- [Changelog](CHANGELOG.md) — Release notes for `v1.4.0`, `v1.3.0`, `v1.2.0`, `v1.1.0`, and `v1.0.0`.
+- [Roadmap](ROADMAP.md) — Completed milestones and planned versions (`v1.4.2` through `v2.0`).
+- [Changelog](CHANGELOG.md) — Release notes for `v1.4.1`, `v1.4.0`, `v1.3.0`, `v1.2.0`, `v1.1.0`, and `v1.0.0`.
 - [Contributing](CONTRIBUTING.md) — Development setup, branch conventions, and PR guidelines.
 - [License](LICENSE.txt) — Released under the **MIT License**.

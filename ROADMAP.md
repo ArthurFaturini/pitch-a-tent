@@ -35,11 +35,14 @@ A Vanilla+ camping mod for **Minecraft Forge 1.20.1** focused on tactile, step-b
 - **Temporary Respawn with Fallback & Wall Protection:** Temporary sleeping bag respawn that automatically restores the player's previous primary bed upon pack-up or break (`TEMPORARY_FALLBACK` | `NEVER_OVERRIDE`), plus melee protection across complete tent walls and closed doors.
 - **Thermal Synergy & Third-Party Tag:** Cold-weather insulation bonus for Insulated Sleeping Bags across **Cold Sweat**, **Tough As Nails**, and **Legendary Survival Overhaul**, plus the `#pitchatent:sleeping_bags` block tag granting in-tent thermal synergy to sleeping bags from other mods (e.g., *Comforts*).
 
+### v1.4.1 — Hotfix (Forge 1.20.1 Compatibility)
+- **Forge 47.1.0+ Compatibility:** Lowered the Forge compilation baseline to `47.1.0`, aligned `forge_version_range` to `[47.1.0,)`, and replaced `EventPriority.MONITOR` with `EventPriority.LOWEST` in `TentInteractionEvents` to prevent startup/runtime crashes on Forge `47.1.x`–`47.4.15` modpacks.
+
 ---
 
 ## Planned Versions
 
-### v1.4.1 — Hotfix (Tent Hitbox & Multiplayer Rest Polish)
+### v1.4.2 — Hotfix (Tent Hitbox & Multiplayer Rest Polish)
 - **Tent Hitbox Refinement:** Fix rain leaking through the tent interior, skeleton arrows passing through tent geometry, and Creeper line-of-sight/detection through tent walls.
 - **Multiplayer Rest Nametag Fix:** Fix the player's nametag rendering tilted while lying in In-Tent Rest Mode in multiplayer.
 
