@@ -4,6 +4,16 @@ All notable changes to **Pitch A Tent** (Minecraft Forge 1.20.1) are documented 
 
 ---
 
+## [1.4.1] — 2026-12-28
+
+### Fixed
+- **Forge 1.20.1 EventBus Compatibility (`TentInteractionEvents`):** Replaced `EventPriority.MONITOR` (introduced only in Forge `47.4.16` / EventBus `6.2.32`) with `EventPriority.LOWEST` in `TentInteractionEvents#onBlockPlaced` (keeping `receiveCanceled = false`), preventing startup and runtime crashes on Forge `47.1.x`–`47.4.15` modpacks.
+
+### Changed
+- **Forge Compilation Baseline & Version Range:** Lowered the Forge compilation baseline to `47.1.0` and updated `forge_version_range` to `[47.1.0,)` (keeping `loader_version_range=[47,)`), ensuring broad compatibility across Minecraft 1.20.1 Forge `47.1.0+` builds.
+
+---
+
 ## [1.4.0] — 2026-12-27
 
 ### Added

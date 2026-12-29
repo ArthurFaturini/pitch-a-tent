@@ -60,7 +60,7 @@ Um **mod Vanilla+ de acampamento tátil** para Minecraft Forge 1.20.1 focado na 
 
 ## Compatibilidade e Shaders
 
-- **Minecraft / Forge:** `1.20.1` com Forge `[47,)` (compatível com toda a família Forge 47.x, tanto em Singleplayer quanto em Servidor Dedicado).
+- **Minecraft / Forge:** `1.20.1` com Forge `[47.1.0,)` (compatível com builds Forge 47.1.0+, tanto em Singleplayer quanto em Servidor Dedicado).
 - **Descoberta de Receitas:** Suporte completo ao **Livro de Receitas** vanilla (com advancements de desbloqueio) e ao **JEI** para todos os itens e as 16 variantes coloridas de lona.
 - **Mods de Corda e Config do Servidor:** Compatibilidade nativa via `#forge:ropes` e `#pitchatent:sleeping_bags` além da config sincronizada `pitchatent-server.toml` (`stringFallbackMode`, `[hammers]`, `[hammering]`, `[tent]`, `[ropes]`, `[thermal]` e `[sleeping_bags]`).
 - **Mods Térmicos de Sobrevivência (100% Opcionais):** Integrações soft-dependency para **Cold Sweat**, **Tough As Nails** e **Legendary Survival Overhaul** com custo zero no jogo base.
@@ -70,7 +70,7 @@ Um **mod Vanilla+ de acampamento tátil** para Minecraft Forge 1.20.1 focado na 
 
 ## Links do Projeto
 
-- [Roadmap](ROADMAP.md) — Marcos concluídos e versões planejadas (`v1.4.1` a `v2.0`).
-- [Changelog](CHANGELOG.md) — Notas de lançamento da `v1.4.0`, `v1.3.0`, `v1.2.0`, `v1.1.0` e `v1.0.0`.
+- [Roadmap](ROADMAP.md) — Marcos concluídos e versões planejadas (`v1.4.2` a `v2.0`).
+- [Changelog](CHANGELOG.md) — Notas de lançamento da `v1.4.1`, `v1.4.0`, `v1.3.0`, `v1.2.0`, `v1.1.0` e `v1.0.0`.
 - [Como Contribuir](CONTRIBUTING.md) — Ambiente de desenvolvimento, padrão de branches e guia de PRs.
 - [Licença](LICENSE.txt) — Distribuído sob a **Licença MIT**.
