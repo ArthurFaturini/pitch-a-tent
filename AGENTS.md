@@ -12,6 +12,7 @@ All agents working in this repository MUST follow these rules without exception:
 3. **Atomic Commits:** Only commit after explicit user authorization, using Conventional Commits (`feat:`, `fix:`, `chore:`, `refactor:`, `docs:`, `test:`) with short English messages.
 4. **Safe Remote Ops:** Never run `git push`, `git reset --hard`, or `git merge` into `main` without a direct command.
 5. **Working Tree Hygiene:** Run `git status --short` before committing to ensure no temporary/generated files (`run/`, `build/`, `.vscode/`, `serverconfig/`) leaked into tracking.
+6. **Phase-Gated Execution:** For multi-phase plans, implement **only one phase at a time**. Stop immediately after the phase's green build/tests, list changed files, and wait for user validation and commit authorization before starting the next phase. Never batch multiple phases into a single uncommitted diff.
 
 ## Token & Execution Efficiency
 6. **Targeted Reads Only:** Never scan the whole repository. Read only the files directly needed for the task (or `git diff` during reviews). Never re-read files already in context.
